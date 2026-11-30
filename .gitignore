@@ -1,0 +1,25 @@
+# secrets
+.env
+.env.*
+!.env.example
+
+# python
+venv/
+__pycache__/
+*.pyc
+instance/
+
+# node
+node_modules/
+dist/
+.vite/
+
+# ml artifacts
+ml/runs/
+ml/results/*.pt
+*.onnx
+!backend/models/**/*.onnx
+
+# os
+.DS_Store
+Thumbs.db
