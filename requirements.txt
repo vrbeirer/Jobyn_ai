@@ -1,0 +1,13 @@
+flask
+flask-cors
+flask-sqlalchemy
+openai>=1.0.0
+scipy
+numpy
+torch>=2.0.0
+sentence-transformers>=2.7.0
+faiss-cpu>=1.8.0
+pymupdf>=1.23.0
+python-dotenv
+werkzeug
+gradio>=4.0.0
