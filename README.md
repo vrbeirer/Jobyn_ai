@@ -6,6 +6,11 @@ Jobyn reads a resume, inspects public GitHub repositories, and traces each techn
 
 V1 lived in `legacy/`. V2 is a FastAPI backend plus a React frontend, designed to run inside a Render free-tier instance and a static Vercel deployment.
 
+Live deployment:
+
+- Frontend: `https://jobyn-ai-v2-one.vercel.app`
+- Backend: `https://jobyn-ai.onrender.com` (`/health`)
+
 ---
 
 ## What V2 changes
@@ -379,14 +384,17 @@ Set `MODEL_ARTIFACT_URL` to that URL. The Render build command runs `scripts/fet
 
 ### Backend on Render
 
-`render.yaml` defines a free-tier Python web service:
+Live: `https://jobyn-ai.onrender.com`
+
+The existing `Jobyn.ai` service now runs the V2 Python runtime on branch `v2` (previously the V1 Docker service on `main`). The service is configured with:
 
 - Build: `pip install --no-cache-dir -r backend/requirements.txt && python scripts/fetch_model.py`
 - Start: `uvicorn app.main:app --host 0.0.0.0 --port $PORT --workers 1 --app-dir backend`
 - Health check: `/health`
-- Region: Oregon
 - Plan: free
 - One worker by design; concurrency is bounded in-process.
+
+`render.yaml` keeps the equivalent configuration for new Blueprint deployments (Oregon). The live service is in Singapore because that was its original region.
 
 Set these secrets in the Render dashboard:
 
@@ -396,13 +404,17 @@ Set these secrets in the Render dashboard:
 - `FRONTEND_ORIGINS` (required; comma-separated Vercel origins)
 - `APP_URL`
 
-After deploy, open `https://<your-render-service>/health` and confirm `"training_status": "ready"`.
+After deploy, open `https://jobyn-ai.onrender.com/health` and confirm `"training_status": "ready"`.
 
 ### Frontend on Vercel
 
+Live: `https://jobyn-ai-v2-one.vercel.app`
+
+- Vercel project: `jobyn-ai-v2`
 - Root directory: `frontend`
 - Build command: `npm run build`
 - Output directory: `dist`
+- Environment variable: `VITE_API_BASE_URL=https://jobyn-ai.onrender.com`
 - Environment variable: `VITE_API_BASE_URL=https://<your-render-service>.onrender.com`
 
 `frontend/vercel.json` provides SPA rewrites and basic security headers.
