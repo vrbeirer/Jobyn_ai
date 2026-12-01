@@ -132,7 +132,7 @@ backend/
       llm.py                OpenRouter explanation client
       pipeline.py           End-to-end orchestration
     fixtures/               Sample resume and bundled demo repository
-  tests/                    40 backend tests
+  tests/                    44 backend tests
   models/claim_classifier/  Artifact contract; ONNX files not committed
 frontend/
   src/components/           Hero, IntakeForm, Results, SkillDNA, ClaimEvidence, Method
@@ -163,7 +163,7 @@ legacy/                     Preserved V1 implementation
 
 - Python 3.11+
 - Node.js 20+
-- A public GitHub repository URL for a live analysis
+- A public GitHub repository URL for a live analysis. Use `/tree/<branch>` or `?ref=<branch>` to inspect a non-default branch.
 - Optional: an OpenRouter API key for the explanation layer
 
 ### 1. Create the environment
@@ -435,7 +435,7 @@ Verified locally on Windows:
 
 | Check | Result |
 | --- | --- |
-| Backend tests | `40 passed` |
+| Backend tests | `44 passed` |
 | Frontend production build | `301.40 kB` JS / `94.62 kB` gzip; `23.36 kB` CSS / `5.35 kB` gzip |
 | Sample engine | 13 skills, 6 demonstrated; trained sample: supported, partial, contradicted |
 | Memory, INT8 classifier | 66.8 MB → 157.7 MB RSS, delta 90.9 MB |

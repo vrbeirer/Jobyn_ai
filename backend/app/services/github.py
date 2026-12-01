@@ -10,7 +10,7 @@ import asyncio
 import re
 from dataclasses import dataclass, field
 from typing import Iterable
-from urllib.parse import quote
+from urllib.parse import parse_qs, quote, urlparse
 
 import httpx
 
@@ -98,24 +98,45 @@ class RepoBundle:
     error: str | None = None
 
 
-def parse_github_url(url: str) -> tuple[str, str]:
-    """Validate a GitHub repository URL and return (owner, repo)."""
+def parse_github_target(url: str) -> tuple[str, str, str | None]:
+    """Validate a GitHub URL and return (owner, repo, optional branch)."""
     cleaned = (url or "").strip()
     if not cleaned:
         raise ValidationError("Repository URL is empty.")
     if len(cleaned) > 300:
         raise ValidationError("Repository URL is too long.")
-    cleaned = cleaned.split("#", 1)[0].split("?", 1)[0]
-    match = GITHUB_URL_RE.match(cleaned)
-    if not match:
+    parsed = urlparse(cleaned.split("#", 1)[0])
+    if parsed.scheme not in {"http", "https"} or parsed.netloc.lower() not in {"github.com", "www.github.com"}:
         raise ValidationError(
             f"'{url}' is not a valid public GitHub repository URL. Use https://github.com/owner/repo."
         )
-    owner, repo = match.group(1), match.group(2)
+    parts = [part for part in parsed.path.strip("/").split("/") if part]
+    if len(parts) < 2:
+        raise ValidationError(f"'{url}' does not point to a repository.")
+    owner, repo = parts[0], parts[1]
+    if repo.endswith(".git"):
+        repo = repo[:-4]
+    ref = None
+    if len(parts) > 2:
+        if len(parts) < 4 or parts[2] != "tree":
+            raise ValidationError(
+                f"'{url}' is not a valid public GitHub repository URL. Use https://github.com/owner/repo."
+            )
+        ref = "/".join(parts[3:])
+    query_ref = parse_qs(parsed.query).get("ref", [None])[0]
+    ref = ref or query_ref
     if owner.lower() in RESERVED_OWNERS or owner in {".", ".."} or repo in {".", ".."}:
         raise ValidationError(f"'{url}' does not point to a repository.")
     if len(owner) > 100 or len(repo) > 100:
         raise ValidationError("Repository owner or name is too long.")
+    if ref is not None and (not ref.strip() or len(ref) > 200):
+        raise ValidationError("Repository branch is invalid.")
+    return owner, repo, ref
+
+
+def parse_github_url(url: str) -> tuple[str, str]:
+    """Validate a GitHub repository URL and return (owner, repo)."""
+    owner, repo, _ = parse_github_target(url)
     return owner, repo
 
 
@@ -215,9 +236,12 @@ async def _fetch_raw(
 
 
 async def fetch_repository(client: httpx.AsyncClient, url: str) -> RepoBundle:
-    owner, repo = parse_github_url(url)
-    meta = await _get_json(client, f"{settings.github_api}/repos/{owner}/{repo}")
-    branch = meta.get("default_branch") or "main"
+    owner, repo, ref = parse_github_target(url)
+    if ref:
+        branch = ref
+    else:
+        meta = await _get_json(client, f"{settings.github_api}/repos/{owner}/{repo}")
+        branch = meta.get("default_branch") or "main"
     bundle = RepoBundle(url=url, owner=owner, name=repo, default_branch=branch)
 
     tree_url = f"{settings.github_api}/repos/{owner}/{repo}/git/trees/{quote(branch)}?recursive=1"

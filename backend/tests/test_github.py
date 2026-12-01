@@ -1,7 +1,7 @@
 import pytest
 
 from app.errors import ValidationError
-from app.services.github import parse_github_url, sanitise_text, select_paths
+from app.services.github import parse_github_target, parse_github_url, sanitise_text, select_paths
 
 
 @pytest.mark.parametrize(
@@ -17,6 +17,19 @@ def test_valid_github_urls(url, expected):
 
 
 @pytest.mark.parametrize(
+    "url,expected",
+    [
+        ("https://github.com/owner/repo/tree/main", ("owner", "repo", "main")),
+        ("https://github.com/owner/repo/tree/feature/x", ("owner", "repo", "feature/x")),
+        ("https://github.com/owner/repo?ref=v2", ("owner", "repo", "v2")),
+        ("https://github.com/owner/repo", ("owner", "repo", None)),
+    ],
+)
+def test_github_target_branch(url, expected):
+    assert parse_github_target(url) == expected
+
+
+@pytest.mark.parametrize(
     "url",
     [
         "",
@@ -24,7 +37,7 @@ def test_valid_github_urls(url, expected):
         "https://gitlab.com/owner/repo",
         "https://github.com/orgs",
         "https://github.com/owner",
-        "https://github.com/owner/repo/tree/main",
+        "https://github.com/owner/repo/pulls",
     ],
 )
 def test_invalid_github_urls(url):
