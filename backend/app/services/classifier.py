@@ -13,7 +13,6 @@ import logging
 import math
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Optional
 
 from ..config import settings
 from ..schemas import ClaimLabel
@@ -166,7 +165,6 @@ class ClaimClassifier:
         source_evidence = any(item.chunk.kind == "source" for item in top)
         dependency_only = not source_evidence
         advanced = any(term in claim.lower() for term in ADVANCED_TERMS)
-        match = round(min(0.99, 0.45 * best + 0.55 * coverage), 3)
 
         if contradiction and coverage >= 0.3 and best >= 0.05:
             label = ClaimLabel.contradicted

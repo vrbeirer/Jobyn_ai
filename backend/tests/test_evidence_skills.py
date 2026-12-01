@@ -1,5 +1,6 @@
 from app.schemas import EvidenceLevel
 from app.services.evidence import chunk_files, detect_patterns
+from app.services.github import RepoFile
 from app.services.pipeline import _load_demo_repo
 from app.services.retrieval import TfidfIndex
 from app.services.skills import analyse_skills, parse_dependencies
@@ -42,6 +43,28 @@ def test_langchain_dependency_alone_does_not_prove_rag():
     assert skills["RAG"].demonstrated is False
     assert skills["RAG"].evidence_level is EvidenceLevel.declared
     assert skills["LangChain"].demonstrated is False
+
+
+def test_readme_and_dependency_mentions_are_not_implementation_patterns():
+    files = [
+        RepoFile(
+            repo="demo",
+            path="README.md",
+            kind="readme",
+            content="Deployed on Kubernetes with PyTorch and a RAG pipeline.",
+        ),
+        RepoFile(
+            repo="demo",
+            path="requirements.txt",
+            kind="dependency",
+            content="kubernetes\ntorch\n",
+        ),
+    ]
+    assert detect_patterns(files) == []
+    skills = {s.name: s for s in analyse_skills("Kubernetes, PyTorch, RAG.", files, [])}
+    assert skills["Kubernetes"].demonstrated is False
+    assert skills["PyTorch"].demonstrated is False
+    assert skills["RAG"].demonstrated is False
 
 
 def test_retrieval_ranks_relevant_file_first():

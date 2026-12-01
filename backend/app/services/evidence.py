@@ -124,6 +124,8 @@ def detect_patterns(files: list[RepoFile]) -> list[PatternFinding]:
         findings.append(PatternFinding(name, label, file.repo, file.path, snippet[:240], strength))
 
     for file in files:
+        if file.kind not in {"source", "config"}:
+            continue
         content = file.content
         lower_name = file.path.rsplit("/", 1)[-1].lower()
 
