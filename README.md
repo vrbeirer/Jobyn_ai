@@ -364,7 +364,14 @@ This writes real metrics to `ml/results/evaluation.json` and `ml/results/EVALUAT
 
 ### Deploy artifacts to Render
 
-Set `MODEL_ARTIFACT_URL` to an HTTPS zip containing the four files. The Render build command runs `scripts/fetch_model.py`, which downloads the zip, rejects non-HTTPS URLs, caps the download at 80 MB, blocks path traversal, and verifies the required files. If the variable is unset, the build succeeds and the API uses the baseline.
+Published V2 artifact:
+
+```text
+https://github.com/vrbeirer/Jobyn_ai/releases/download/v2.0.0/jobyn-classifier-int8.zip
+SHA256: 978A73637498747CA39340E9004F87BE3387656FCE99CFE776192669D7138303
+```
+
+Set `MODEL_ARTIFACT_URL` to that URL. The Render build command runs `scripts/fetch_model.py`, which downloads the zip, rejects non-HTTPS URLs, caps the download at 80 MB, blocks path traversal, and verifies the required files. If the variable is unset, the build succeeds and the API uses the baseline.
 
 ---
 
@@ -383,11 +390,13 @@ Set `MODEL_ARTIFACT_URL` to an HTTPS zip containing the four files. The Render b
 
 Set these secrets in the Render dashboard:
 
-- `OPENROUTER_API_KEY` (optional)
-- `MODEL_ARTIFACT_URL` (optional)
+- `MODEL_ARTIFACT_URL` (set to the published URL above)
+- `OPENROUTER_API_KEY` (optional; required for LLM explanations)
 - `GITHUB_TOKEN` (optional)
 - `FRONTEND_ORIGINS` (required; comma-separated Vercel origins)
 - `APP_URL`
+
+After deploy, open `https://<your-render-service>/health` and confirm `"training_status": "ready"`.
 
 ### Frontend on Vercel
 
