@@ -107,7 +107,8 @@ class LLMClient:
                     last_error = LLMError(f"OpenRouter server error {resp.status_code}.")
                     continue
                 if resp.status_code >= 400:
-                    raise LLMError(f"OpenRouter rejected the request ({resp.status_code}).")
+                    last_error = LLMError(f"OpenRouter rejected the request ({resp.status_code}).")
+                    break
                 data = resp.json()
                 content = (data.get("choices") or [{}])[0].get("message", {}).get("content", "")
                 return self._parse(content)

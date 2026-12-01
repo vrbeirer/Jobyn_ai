@@ -452,7 +452,7 @@ Backend tests cover:
 Current result:
 
 ```text
-38 passed
+39 passed
 ```
 
 Frontend verification:

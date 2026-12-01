@@ -52,6 +52,21 @@ async def test_openrouter_rate_limit_returns_empty(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_openrouter_rejected_request_returns_empty(monkeypatch):
+    monkeypatch.setattr(settings, "openrouter_api_key", "test-key")
+    client = LLMClient()
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(404, json={"error": {"message": "model not found"}})
+
+    client._client = httpx.AsyncClient(
+        transport=httpx.MockTransport(handler), base_url="https://openrouter.ai/api/v1"
+    )
+    assert await client.explain_claims([{"id": 0, "claim": "x", "evidence": []}]) == {}
+    await client.close()
+
+
+@pytest.mark.asyncio
 async def test_openrouter_malformed_json_is_discarded(monkeypatch):
     monkeypatch.setattr(settings, "openrouter_api_key", "test-key")
     client = LLMClient()

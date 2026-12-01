@@ -57,7 +57,7 @@ class Settings:
             "OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1"
         ).rstrip("/")
         self.openrouter_model: str = os.getenv(
-            "OPENROUTER_MODEL", "meta-llama/llama-3.3-70b-instruct:free"
+            "OPENROUTER_MODEL", "google/gemma-4-31b-it:free"
         ).strip()
         self.openrouter_timeout: float = _float("OPENROUTER_TIMEOUT", 25.0)
         self.openrouter_max_tokens: int = _int("OPENROUTER_MAX_TOKENS", 900)

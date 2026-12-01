@@ -8,7 +8,7 @@ V1 lived in `legacy/`. V2 is a FastAPI backend plus a React frontend, designed t
 
 Live deployment:
 
-- Frontend: `https://jobyn-ai-v2-one.vercel.app`
+- Frontend: `https://jobyn-v2.vercel.app`
 - Backend: `https://jobyn-ai.onrender.com` (`/health`)
 
 ---
@@ -194,7 +194,7 @@ Edit `.env`. The application runs without OpenRouter configured: labels come fro
 
 ```dotenv
 OPENROUTER_API_KEY=sk-or-...
-OPENROUTER_MODEL=meta-llama/llama-3.3-70b-instruct:free
+OPENROUTER_MODEL=google/gemma-4-31b-it:free
 ```
 
 Never expose `OPENROUTER_API_KEY` to the frontend.
@@ -249,7 +249,7 @@ The sample currently yields 13 skills, 6 demonstrated. With the heuristic fallba
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `OPENROUTER_API_KEY` | empty | Enables the optional explanation layer. |
-| `OPENROUTER_MODEL` | `meta-llama/llama-3.3-70b-instruct:free` | OpenRouter model id. |
+| `OPENROUTER_MODEL` | `google/gemma-4-31b-it:free` | OpenRouter model id. |
 | `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter-compatible base URL. |
 | `OPENROUTER_TIMEOUT` | `25` | Per-request timeout in seconds. |
 | `OPENROUTER_MAX_TOKENS` | `900` | Explanation response cap. |
@@ -408,7 +408,7 @@ After deploy, open `https://jobyn-ai.onrender.com/health` and confirm `"training
 
 ### Frontend on Vercel
 
-Live: `https://jobyn-ai-v2-one.vercel.app`
+Live: `https://jobyn-v2.vercel.app`
 
 - Vercel project: `jobyn-ai-v2`
 - Root directory: `frontend`
@@ -435,7 +435,7 @@ Verified locally on Windows:
 
 | Check | Result |
 | --- | --- |
-| Backend tests | `38 passed` |
+| Backend tests | `39 passed` |
 | Frontend production build | `301.40 kB` JS / `94.62 kB` gzip; `23.36 kB` CSS / `5.35 kB` gzip |
 | Sample engine | 13 skills, 6 demonstrated; trained sample: supported, partial, contradicted |
 | Memory, INT8 classifier | 66.8 MB → 157.7 MB RSS, delta 90.9 MB |
