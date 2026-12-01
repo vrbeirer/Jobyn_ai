@@ -1,0 +1,12 @@
+# Production runtime only. No PyTorch, Transformers, sentence-transformers,
+# scikit-learn or MLflow here: inference uses ONNX Runtime on CPU.
+fastapi==0.121.0
+uvicorn[standard]==0.38.0
+pydantic==2.11.10
+httpx==0.28.1
+PyMuPDF==1.26.5
+numpy>=1.26,<3
+onnxruntime>=1.19,<1.23
+tokenizers>=0.20,<0.23
+python-multipart==0.0.20
+python-dotenv==1.0.1

@@ -1,0 +1,37 @@
+"""Domain errors mapped to HTTP responses in main.py."""
+
+from __future__ import annotations
+
+
+class JobynError(Exception):
+    status_code = 400
+    code = "error"
+
+    def __init__(self, message: str):
+        super().__init__(message)
+        self.message = message
+
+
+class ValidationError(JobynError):
+    status_code = 422
+    code = "validation_error"
+
+
+class ResumeParseError(JobynError):
+    status_code = 422
+    code = "resume_parse_error"
+
+
+class RepositoryError(JobynError):
+    status_code = 502
+    code = "repository_error"
+
+
+class RateLimitError(JobynError):
+    status_code = 429
+    code = "rate_limited"
+
+
+class LLMError(JobynError):
+    status_code = 502
+    code = "llm_error"

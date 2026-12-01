@@ -1,0 +1,17 @@
+ALEX RIVERA
+Backend & AI Engineer
+
+SUMMARY
+Engineer focused on production LLM systems, retrieval pipelines and reliable APIs.
+
+PROJECTS
+LLM Gateway - Python, FastAPI, Groq, Gemini
+Implemented multi-provider LLM failover with automatic retries across Groq and Gemini.
+Built a retrieval-augmented generation pipeline using embeddings and vector search over internal documents.
+Built a retrieval pipeline with a custom cross-encoder reranker.
+Implemented streaming token output for the gateway.
+Deployed the gateway on Kubernetes with horizontal autoscaling.
+Integrated LangChain for agent orchestration and tool routing.
+
+SKILLS
+Python, FastAPI, LangChain, Docker, Kubernetes, PostgreSQL, PyTorch

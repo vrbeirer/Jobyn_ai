@@ -13,13 +13,32 @@ instance/
 node_modules/
 dist/
 .vite/
+*.tsbuildinfo
+
 
 # ml artifacts
 ml/runs/
+ml/data/
+mlruns/
+ml/results/checkpoints/
 ml/results/*.pt
 *.onnx
-!backend/models/**/*.onnx
+
+# classifier artifact files (ship via MODEL_ARTIFACT_URL, keep README)
+backend/models/claim_classifier/tokenizer.json
+backend/models/claim_classifier/labels.json
+backend/models/claim_classifier/metadata.json
 
 # os
 .DS_Store
 Thumbs.db
+
+# local temp / caches (kept on D:)
+.tmp/
+.npm-cache/
+.pip-cache/
+.hf-cache/
+.torch-cache/
+.pytest_cache/
+
+

@@ -1,0 +1,7 @@
+fastapi
+groq
+google-generativeai
+langchain
+sentence-transformers
+faiss-cpu
+pytest
