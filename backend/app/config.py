@@ -69,6 +69,18 @@ class Settings:
 
         self.github_token: str = os.getenv("GITHUB_TOKEN", "").strip()
         self.github_api: str = os.getenv("GITHUB_API", "https://api.github.com").rstrip("/")
+        self.github_client_id: str = os.getenv("GITHUB_CLIENT_ID", "").strip()
+        self.github_client_secret: str = os.getenv("GITHUB_CLIENT_SECRET", "").strip()
+        self.github_oauth_redirect_uri: str = os.getenv(
+            "GITHUB_OAUTH_REDIRECT_URI",
+            "https://jobyn-ai.onrender.com/auth/github/callback",
+        ).strip()
+        self.github_oauth_scopes: str = os.getenv("GITHUB_OAUTH_SCOPES", "read:user").strip()
+        self.session_secret: str = (
+            os.getenv("SESSION_SECRET", "").strip() or self.github_client_secret
+        )
+        self.session_ttl_seconds: int = _int("SESSION_TTL_SECONDS", 30 * 24 * 60 * 60)
+        self.require_github_auth: bool = _bool("REQUIRE_GITHUB_AUTH", True)
         self.max_repos: int = _int("MAX_REPOS", 5)
         self.max_repo_files: int = _int("MAX_REPO_FILES", 90)
         self.max_file_bytes: int = _int("MAX_FILE_BYTES", 180_000)
@@ -98,6 +110,8 @@ class Settings:
             "llm_model": self.openrouter_model if self.openrouter_api_key else None,
             "classifier_model_dir": str(self.model_dir),
             "embedding_backend": self.embedding_backend,
+            "auth_required": self.require_github_auth,
+            "github_oauth_enabled": bool(self.github_client_id and self.github_client_secret),
             "limits": {
                 "max_repos": self.max_repos,
                 "max_repo_files": self.max_repo_files,

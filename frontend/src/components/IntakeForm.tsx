@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
-import { AlertTriangle, FileText, Loader2, Plus, Upload, X } from "lucide-react";
+import { AlertTriangle, Check, FileText, Github, Loader2, Plus, Upload, X } from "lucide-react";
 import { formatBytes, isGithubUrl } from "../lib/format";
+import type { GitHubUser } from "../lib/types";
 
 interface IntakeFormProps {
   onSubmit: (file: File, repos: string[]) => void;
@@ -8,13 +9,29 @@ interface IntakeFormProps {
   loading: boolean;
   sampleLoading: boolean;
   error: string | null;
+  user: GitHubUser | null;
+  authLoading: boolean;
+  authRequired: boolean;
+  oauthEnabled: boolean;
+  onConnect: () => void;
 }
 
 const MAX_BYTES = 4_000_000;
 const MAX_REPOS = 5;
 const ALLOWED = [".pdf", ".txt", ".md"];
 
-export default function IntakeForm({ onSubmit, onSample, loading, sampleLoading, error }: IntakeFormProps) {
+export default function IntakeForm({
+  onSubmit,
+  onSample,
+  loading,
+  sampleLoading,
+  error,
+  user,
+  authLoading,
+  authRequired,
+  oauthEnabled,
+  onConnect,
+}: IntakeFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [repos, setRepos] = useState<string[]>([""]);
   const [touched, setTouched] = useState(false);
@@ -25,7 +42,12 @@ export default function IntakeForm({ onSubmit, onSample, loading, sampleLoading,
   const validRepos = repos.map((r) => r.trim()).filter(Boolean);
   const repoInvalid = repos.map((r) => r.trim().length > 0 && !isGithubUrl(r));
   const canSubmit =
-    !!file && validRepos.length > 0 && validRepos.every(isGithubUrl) && !loading;
+    !!file &&
+    validRepos.length > 0 &&
+    validRepos.every(isGithubUrl) &&
+    !loading &&
+    !authLoading &&
+    (!authRequired || !!user);
 
   function pickFile(candidate: File | undefined) {
     if (!candidate) return;
@@ -63,13 +85,13 @@ export default function IntakeForm({ onSubmit, onSample, loading, sampleLoading,
               Bring the code.
             </h2>
             <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-muted">
-              Upload a resume and up to five public GitHub repositories. Jobyn reads both,
+              Upload a resume and up to five public GitHub repositories you own. Jobyn reads both,
               then connects each technical claim to the files that can support it.
             </p>
             <div className="mt-7 space-y-2 border-t border-line pt-5">
               {[
                 "PDF, TXT or Markdown · up to 4 MB",
-                "Public GitHub repositories only",
+                "Public repositories you own or collaborate on",
                 "Content treated as untrusted data",
               ].map((line) => (
                 <p key={line} className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
@@ -80,6 +102,45 @@ export default function IntakeForm({ onSubmit, onSample, loading, sampleLoading,
           </div>
 
           <form onSubmit={handleSubmit} className="panel p-5 sm:p-7 lg:col-span-8" noValidate>
+            {authRequired && !user ? (
+              <div className="mb-7 flex flex-col gap-4 border border-line bg-ink/[0.025] p-4 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-3">
+                  <Github className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                  <div>
+                    <p className="eyebrow">GitHub verification</p>
+                    <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-muted">
+                      Connect the GitHub account that owns or collaborates on these repositories.
+                      Jobyn checks push access before reading any code.
+                    </p>
+                  </div>
+                </div>
+                {oauthEnabled ? (
+                  <button
+                    type="button"
+                    onClick={onConnect}
+                    disabled={authLoading}
+                    className="btn-primary shrink-0 !px-4 !py-2.5"
+                  >
+                    {authLoading ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <Github className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    Connect GitHub
+                  </button>
+                ) : (
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-contradicted">
+                    Sign-in not configured
+                  </span>
+                )}
+              </div>
+            ) : user ? (
+              <div className="mb-7 flex items-center gap-2 border-b border-line pb-4 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
+                <Check className="h-3.5 w-3.5 text-verified" aria-hidden="true" />
+                Connected as @{user.login} · repository access verified
+              </div>
+            ) : null}
+
             <div className="border-b border-line pb-7">
               <label htmlFor="resume" className="eyebrow">
                 Resume
@@ -214,8 +275,9 @@ export default function IntakeForm({ onSubmit, onSample, loading, sampleLoading,
 
             <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <p className="max-w-sm text-[11.5px] leading-relaxed text-muted">
-                Resume text is processed in memory for this request. Repository content is
-                never executed.
+                {authRequired && !user
+                  ? "Connect GitHub above to verify repository ownership before running an analysis."
+                  : "Resume text is processed in memory for this request. Repository content is never executed."}
               </p>
               <button type="submit" disabled={!canSubmit} className="btn-primary min-w-[190px]">
                 {loading ? (

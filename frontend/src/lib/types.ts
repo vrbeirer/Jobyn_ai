@@ -88,4 +88,22 @@ export interface Meta {
   llm_enabled: boolean;
   llm_model: string | null;
   labels: ClaimLabel[];
+  auth_required?: boolean;
+  github_oauth_enabled?: boolean;
+}
+
+export interface GitHubUser {
+  login: string;
+  id: number;
+  name?: string | null;
+  avatar_url?: string | null;
+  html_url?: string | null;
+}
+
+export interface GitHubRepository {
+  full_name: string;
+  html_url: string;
+  private: boolean;
+  default_branch?: string | null;
+  updated_at?: string | null;
 }

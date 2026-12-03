@@ -1,6 +1,8 @@
-import type { AnalysisResult, Meta } from "./types";
+import type { AnalysisResult, GitHubRepository, GitHubUser, Meta } from "./types";
+import { API_BASE } from "./config";
+import { authHeaders } from "./session";
 
-const BASE = (import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000").replace(/\/$/, "");
+const BASE = API_BASE;
 
 export class ApiError extends Error {
   code: string;
@@ -14,9 +16,13 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  for (const [name, value] of Object.entries(authHeaders())) {
+    headers.set(name, value);
+  }
   let response: Response;
   try {
-    response = await fetch(`${BASE}${path}`, init);
+    response = await fetch(`${BASE}${path}`, { ...init, headers });
   } catch {
     throw new ApiError(
       "Could not reach the analysis service. It may be waking up — try again in a moment.",
@@ -47,4 +53,16 @@ export function getSample(): Promise<AnalysisResult> {
 
 export function getMeta(): Promise<Meta> {
   return request<Meta>("/api/meta");
+}
+
+export function getMe(): Promise<GitHubUser> {
+  return request<GitHubUser>("/api/auth/me");
+}
+
+export function getRepositories(): Promise<{ repositories: GitHubRepository[] }> {
+  return request<{ repositories: GitHubRepository[] }>("/api/auth/repos");
+}
+
+export function logout(): Promise<{ status: string }> {
+  return request<{ status: string }>("/api/auth/logout", { method: "POST" });
 }

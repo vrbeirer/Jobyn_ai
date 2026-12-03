@@ -35,3 +35,18 @@ class RateLimitError(JobynError):
 class LLMError(JobynError):
     status_code = 502
     code = "llm_error"
+
+
+class AuthError(JobynError):
+    status_code = 401
+    code = "auth_required"
+
+
+class GitHubAuthError(JobynError):
+    status_code = 502
+    code = "github_auth_error"
+
+
+class OwnershipError(JobynError):
+    status_code = 403
+    code = "repo_not_owned"

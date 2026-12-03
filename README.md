@@ -254,9 +254,16 @@ The sample currently yields 13 skills, 6 demonstrated. With the heuristic fallba
 | `OPENROUTER_TIMEOUT` | `25` | Per-request timeout in seconds. |
 | `OPENROUTER_MAX_TOKENS` | `900` | Explanation response cap. |
 | `OPENROUTER_MAX_RETRIES` | `2` | Retry budget for 429/5xx responses. |
-| `GITHUB_TOKEN` | empty | Optional; raises the anonymous GitHub rate limit. |
+| `GITHUB_TOKEN` | empty | Optional; raises the anonymous GitHub rate limit for repository ingestion. |
 | `GITHUB_API` | `https://api.github.com` | GitHub API base URL. |
-| `FRONTEND_ORIGINS` | `*` | Comma-separated CORS origins. Set explicitly in production. |
+| `GITHUB_CLIENT_ID` | empty | GitHub OAuth App client id. |
+| `GITHUB_CLIENT_SECRET` | empty | GitHub OAuth App client secret. Backend only. |
+| `GITHUB_OAUTH_REDIRECT_URI` | `https://jobyn-ai.onrender.com/auth/github/callback` | Must exactly match the callback URL in the GitHub OAuth App. |
+| `GITHUB_OAUTH_SCOPES` | `read:user` | Minimal scopes; no repository write access is requested. |
+| `SESSION_SECRET` | empty | 32+ random characters; encrypts the stateless session token. Rotating it signs everyone out. |
+| `SESSION_TTL_SECONDS` | `2592000` | Session lifetime (30 days). |
+| `REQUIRE_GITHUB_AUTH` | `true` | Require a GitHub session and push access to every submitted repository. Set `false` only for local UI work. |
+| `FRONTEND_ORIGINS` | `*` | Comma-separated CORS origins. Set explicitly in production. OAuth return URLs are restricted to these origins. |
 | `APP_URL` | `https://jobyn.ai` | Sent as the OpenRouter referer/title metadata. |
 | `MODEL_DIR` | `backend/models/claim_classifier` | Classifier artifact directory. |
 | `MODEL_ARTIFACT_URL` | empty | HTTPS zip used by `scripts/fetch_model.py` at build time. |
@@ -288,9 +295,21 @@ The sample currently yields 13 skills, 6 demonstrated. With the heuristic fallba
 | `GET` | `/health` | Version, classifier status, LLM status, memory, training status. |
 | `GET` | `/api/meta` | Public limits, labels, classifier training status. |
 | `GET` | `/api/sample` | Live sample analysis from the bundled demo repository. |
+| `GET` | `/auth/github/start` | Redirects to GitHub OAuth. Accepts an allow-listed `return_to`. |
+| `GET` | `/auth/github/callback` | Exchanges the OAuth code and redirects to the frontend with an encrypted session fragment. |
+| `GET` | `/api/auth/me` | Returns the signed-in GitHub profile. Requires `Authorization: Bearer <session>`. |
+| `GET` | `/api/auth/repos` | Lists repositories the signed-in account can push to. |
+| `POST` | `/api/auth/logout` | Stateless logout acknowledgement; the browser deletes the token. |
 | `POST` | `/api/analyze` | Multipart upload: `resume` file + `repos` newline/comma-separated URLs. |
 
-`POST /api/analyze` validates the resume, fetches public repositories, and returns `AnalysisResult` with resume summary, repositories, skills, claims, engine metadata, and warnings.
+`POST /api/analyze` validates the resume, checks that the signed-in GitHub account can push to every submitted repository, fetches public repositories, and returns `AnalysisResult` with resume summary, repositories, skills, claims, engine metadata, and warnings. Set `REQUIRE_GITHUB_AUTH=false` only for local UI work without an OAuth callback.
+
+### GitHub OAuth setup
+
+1. Create an OAuth App at `https://github.com/settings/developers`.
+2. Set **Authorization callback URL** to `https://jobyn-ai.onrender.com/auth/github/callback` (or override `GITHUB_OAUTH_REDIRECT_URI`).
+3. Set `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, and a random `SESSION_SECRET` on the backend host.
+4. Keep `REQUIRE_GITHUB_AUTH=true` in production and `FRONTEND_ORIGINS=https://jobyn-v2.vercel.app` so the callback can only return to the real frontend.
 
 ---
 

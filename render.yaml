@@ -23,6 +23,20 @@ services:
         sync: false
       - key: GITHUB_TOKEN
         sync: false
+      - key: GITHUB_CLIENT_ID
+        sync: false
+      - key: GITHUB_CLIENT_SECRET
+        sync: false
+      - key: GITHUB_OAUTH_REDIRECT_URI
+        value: https://jobyn-ai.onrender.com/auth/github/callback
+      - key: GITHUB_OAUTH_SCOPES
+        value: read:user
+      - key: SESSION_SECRET
+        sync: false
+      - key: SESSION_TTL_SECONDS
+        value: "2592000"
+      - key: REQUIRE_GITHUB_AUTH
+        value: "true"
       - key: FRONTEND_ORIGINS
         sync: false
       - key: APP_URL

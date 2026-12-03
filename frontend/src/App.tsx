@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import Header from "./components/Header";
 import Hero from "./components/Hero";
@@ -7,8 +7,15 @@ import Processing from "./components/Processing";
 import Results from "./components/Results";
 import Method from "./components/Method";
 import Footer from "./components/Footer";
-import { ApiError, analyze, getSample } from "./lib/api";
-import type { AnalysisResult } from "./lib/types";
+import { ApiError, analyze, getMe, getMeta, getSample, logout } from "./lib/api";
+import {
+  clearSessionToken,
+  consumeAuthFragment,
+  getSessionToken,
+  githubConnectUrl,
+  setSessionToken,
+} from "./lib/session";
+import type { AnalysisResult, GitHubUser } from "./lib/types";
 
 export default function App() {
   const reduce = useReducedMotion();
@@ -17,7 +24,87 @@ export default function App() {
   const [sampleLoading, setSampleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [stage, setStage] = useState(0);
+  const [user, setUser] = useState<GitHubUser | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authRequired, setAuthRequired] = useState(true);
+  const [oauthEnabled, setOauthEnabled] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMeta()
+      .then((meta) => {
+        if (!active) return;
+        if (typeof meta.auth_required === "boolean") setAuthRequired(meta.auth_required);
+        if (typeof meta.github_oauth_enabled === "boolean") setOauthEnabled(meta.github_oauth_enabled);
+      })
+      .catch(() => {
+        // Keep the secure default (auth required) if metadata is unavailable.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    const { token, error: redirectError } = consumeAuthFragment();
+    if (token) setSessionToken(token);
+    if (redirectError) setAuthError(redirectError);
+
+    const existing = token ?? getSessionToken();
+    if (!existing) {
+      setAuthLoading(false);
+      return () => {
+        active = false;
+      };
+    }
+
+    getMe()
+      .then((me) => {
+        if (!active) return;
+        setUser(me);
+        if (token) {
+          window.setTimeout(() => {
+            document.getElementById("intake")?.scrollIntoView({
+              behavior: reduce ? "auto" : "smooth",
+              block: "start",
+            });
+          }, 120);
+        }
+      })
+      .catch((err) => {
+        if (!active) return;
+        clearSessionToken();
+        setUser(null);
+        if (err instanceof ApiError && err.status === 401) {
+          setAuthError("Your GitHub connection expired. Reconnect GitHub to continue.");
+        } else if (!redirectError) {
+          setAuthError(
+            err instanceof ApiError ? err.message : "Could not verify your GitHub connection.",
+          );
+        }
+      })
+      .finally(() => {
+        if (active) setAuthLoading(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [reduce]);
+
+  function handleConnect() {
+    setAuthError(null);
+    window.location.assign(githubConnectUrl());
+  }
+
+  function handleLogout() {
+    clearSessionToken();
+    setUser(null);
+    void logout().catch(() => undefined);
+  }
 
   function scrollToResults() {
     window.setTimeout(() => {
@@ -29,6 +116,10 @@ export default function App() {
   }
 
   async function handleAnalyze(file: File, repos: string[]) {
+    if (authRequired && !user) {
+      setError("Connect GitHub so Jobyn can verify that you own the repositories you submit.");
+      return;
+    }
     setError(null);
     setLoading(true);
     setStage(0);
@@ -40,6 +131,11 @@ export default function App() {
       setResult(data);
       scrollToResults();
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearSessionToken();
+        setUser(null);
+        setAuthError("Your GitHub connection expired. Reconnect GitHub to continue.");
+      }
       setError(err instanceof ApiError ? err.message : "Something went wrong while analysing.");
     } finally {
       window.clearInterval(timer);
@@ -64,7 +160,16 @@ export default function App() {
 
   return (
     <div id="top" className="min-h-screen">
-      <Header onSample={handleSample} sampleLoading={sampleLoading} />
+      <Header
+        onSample={handleSample}
+        sampleLoading={sampleLoading}
+        user={user}
+        authLoading={authLoading}
+        authRequired={authRequired}
+        oauthEnabled={oauthEnabled}
+        onConnect={handleConnect}
+        onLogout={handleLogout}
+      />
       <main>
         <Hero onSample={handleSample} sampleLoading={sampleLoading} />
         <IntakeForm
@@ -72,7 +177,12 @@ export default function App() {
           onSample={handleSample}
           loading={loading}
           sampleLoading={sampleLoading}
-          error={error}
+          error={error || authError}
+          user={user}
+          authLoading={authLoading}
+          authRequired={authRequired}
+          oauthEnabled={oauthEnabled}
+          onConnect={handleConnect}
         />
         {loading ? <Processing stage={stage} /> : null}
         {result && !loading ? (
