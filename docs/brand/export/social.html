@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    background: #EEF1EC;
+    background-image: radial-gradient(rgba(18, 33, 28, 0.055) 0.7px, transparent 0.7px);
+    background-size: 22px 22px;
+    font-family: "Space Grotesk", "Segoe UI", Arial, sans-serif;
+    color: #12211C;
+    position: relative;
+  }
+  .center {
+    position: absolute;
+    left: 96px;
+    right: 96px;
+    top: 50%;
+    transform: translateY(-54%);
+  }
+  .lockup { display: flex; align-items: center; gap: 42px; }
+  .mark { height: 250px; width: auto; display: block; }
+  .name { font-size: 188px; line-height: 1; font-weight: 500; letter-spacing: -0.055em; transform: translateY(-4px); }
+  .rule { height: 1px; background: #C9D3CA; margin: 42px 0 22px; }
+  .tagline {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 21px;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+    color: #55645C;
+    margin: 0;
+  }
+  .url {
+    position: absolute;
+    right: 96px;
+    bottom: 54px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 16px;
+    letter-spacing: 0.08em;
+    color: #55645C;
+  }
+</style>
+</head>
+<body>
+  <div class="center">
+    <div class="lockup">
+      <svg class="mark" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-label="Jobyn receipt mark">
+        <g transform="translate(0 4)">
+          <path fill="#12211C" d="M72 36 H184 A8 8 0 0 1 192 44 V178 H64 V44 A8 8 0 0 1 72 36 Z"/>
+          <path fill="#D98A2B" d="M64 178 H192 V196 L176 212 L160 196 L144 212 L128 196 L112 212 L96 196 L80 212 L64 196 Z"/>
+          <path d="M96 136 L120 160 L176 104" fill="none" stroke="#F3EEE3" stroke-width="28" stroke-linecap="square" stroke-linejoin="miter"/>
+        </g>
+      </svg>
+      <span class="name">jobyn</span>
+    </div>
+    <div class="rule"></div>
+    <p class="tagline">Evidence, not adjectives.</p>
+  </div>
+  <div class="url">jobyn-v2.vercel.app</div>
+</body>
+</html>

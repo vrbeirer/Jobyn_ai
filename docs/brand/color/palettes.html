@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Jobyn — colour directions</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  :root {
+    --paper: #EEF1EC;
+    --surface: #F8FAF6;
+    --ink: #12211C;
+    --muted: #55645C;
+    --line: #C9D3CA;
+    --accent: #2547E8;
+    --amber: #D98A2B;
+    --teal: #0D5C55;
+    --cream: #F3EEE3;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Space Grotesk", "Segoe UI", Arial, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .page { max-width: 1480px; margin: 0 auto; padding: 56px 56px 64px; }
+  .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; border-bottom: 1px solid var(--line); padding-bottom: 28px; }
+  .kicker { font-family: "IBM Plex Mono", monospace; font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); margin: 0 0 14px; }
+  h1 { font-size: 58px; line-height: .98; letter-spacing: -.045em; font-weight: 500; margin: 0; }
+  .sub { max-width: 420px; font-size: 14px; line-height: 1.55; color: var(--muted); margin: 0; }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin-top: 28px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }
+  .card.rec { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink) inset; }
+  .stage { padding: 34px 30px 26px; display: flex; align-items: center; justify-content: center; min-height: 210px; }
+  .stage img { width: 132px; height: 132px; display: block; }
+  .lockup { padding: 6px 30px 26px; }
+  .lockup img { width: 100%; max-width: 330px; display: block; }
+  .dark { background: var(--ink); padding: 22px 30px; display: flex; align-items: center; gap: 18px; }
+  .dark img.mark { width: 56px; height: 56px; }
+  .dark .name { color: var(--cream); font-family: "Space Grotesk", sans-serif; font-size: 30px; font-weight: 500; letter-spacing: -.04em; }
+  .sizes { display: flex; align-items: flex-end; gap: 22px; padding: 18px 30px 0; }
+  .sizes .s { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .sizes img { display: block; }
+  .sizes span { font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: .12em; color: var(--muted); }
+  .body { padding: 20px 30px 26px; }
+  .title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+  h2 { font-size: 22px; font-weight: 500; letter-spacing: -.02em; margin: 0; }
+  .badge { font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; background: var(--ink); color: var(--paper); padding: 5px 8px; border-radius: 3px; white-space: nowrap; }
+  .desc { font-size: 13px; line-height: 1.55; color: var(--muted); margin: 10px 0 16px; }
+  .swatches { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sw { display: flex; align-items: center; gap: 7px; font-family: "IBM Plex Mono", monospace; font-size: 9px; letter-spacing: .06em; color: var(--muted); }
+  .dot { width: 20px; height: 20px; border-radius: 3px; border: 1px solid rgba(18,33,28,.12); }
+  .foot { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 18px; display: flex; justify-content: space-between; gap: 30px; font-family: "IBM Plex Mono", monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+</style>
+</head>
+<body>
+<main class="page">
+  <header class="top">
+    <div>
+      <p class="kicker">Jobyn · Receipt mark · colour</p>
+      <h1>Three palettes,<br/>one receipt.</h1>
+    </div>
+    <p class="sub">The same verified-receipt form, tested on the brand's paper and ink. Shape stays fixed; only the colour changes.</p>
+  </header>
+
+  <section class="grid">
+    <article class="card">
+      <div class="stage"><img src="c-blue.svg" alt="Electric receipt mark" /></div>
+      <div class="lockup"><img src="c-blue-lockup.svg" alt="Electric lockup" /></div>
+      <div class="dark"><img class="mark" src="c-blue-rev.svg" alt="" /><span class="name">jobyn</span></div>
+      <div class="sizes">
+        <div class="s"><img src="c-blue.svg" width="32" height="32" alt="" /><span>32</span></div>
+        <div class="s"><img src="c-blue.svg" width="16" height="16" alt="" /><span>16</span></div>
+      </div>
+      <div class="body">
+        <div class="title"><h2>Electric</h2></div>
+        <p class="desc">The existing accent, promoted to signature. Most cohesive with the site and the sharpest at tiny sizes.</p>
+        <div class="swatches">
+          <span class="sw"><i class="dot" style="background:#2547E8"></i>2547E8</span>
+          <span class="sw"><i class="dot" style="background:#F5F6F0"></i>F5F6F0</span>
+          <span class="sw"><i class="dot" style="background:#12211C"></i>12211C</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="stage"><img src="c-teal.svg" alt="Teal receipt mark" /></div>
+      <div class="lockup"><img src="c-teal-lockup.svg" alt="Teal lockup" /></div>
+      <div class="dark"><img class="mark" src="c-teal-rev.svg" alt="" /><span class="name">jobyn</span></div>
+      <div class="sizes">
+        <div class="s"><img src="c-teal.svg" width="32" height="32" alt="" /><span>32</span></div>
+        <div class="s"><img src="c-teal.svg" width="16" height="16" alt="" /><span>16</span></div>
+      </div>
+      <div class="body">
+        <div class="title"><h2>Deep teal</h2></div>
+        <p class="desc">Calm, technical, and a step away from the category's blue. Reads "verified" without borrowing the green tick cliché.</p>
+        <div class="swatches">
+          <span class="sw"><i class="dot" style="background:#0D5C55"></i>0D5C55</span>
+          <span class="sw"><i class="dot" style="background:#F3EEE3"></i>F3EEE3</span>
+          <span class="sw"><i class="dot" style="background:#12211C"></i>12211C</span>
+        </div>
+      </div>
+    </article>
+
+    <article class="card rec">
+      <div class="stage"><img src="c-amber.svg" alt="Ink and amber receipt mark" /></div>
+      <div class="lockup"><img src="c-amber-lockup.svg" alt="Ink and amber lockup" /></div>
+      <div class="dark"><img class="mark" src="c-amber-rev.svg" alt="" /><span class="name">jobyn</span></div>
+      <div class="sizes">
+        <div class="s"><img src="c-amber.svg" width="32" height="32" alt="" /><span>32</span></div>
+        <div class="s"><img src="c-amber.svg" width="16" height="16" alt="" /><span>16</span></div>
+      </div>
+      <div class="body">
+        <div class="title"><h2>Ink &amp; amber</h2><span class="badge">Recommended</span></div>
+        <p class="desc">An ink receipt with a warm torn strip: physical, editorial, and unlike anything in hiring or dev tools. Amber is the stamp on the page.</p>
+        <div class="swatches">
+          <span class="sw"><i class="dot" style="background:#12211C"></i>12211C</span>
+          <span class="sw"><i class="dot" style="background:#D98A2B"></i>D98A2B</span>
+          <span class="sw"><i class="dot" style="background:#F3EEE3"></i>F3EEE3</span>
+        </div>
+      </div>
+    </article>
+  </section>
+
+  <footer class="foot">
+    <span>Greyscale and one-colour versions still pass</span>
+    <span>Wordmark type: placeholder — final will be customised and outlined</span>
+    <span>No trademark clearance performed</span>
+  </footer>
+</main>
+</body>
+</html>

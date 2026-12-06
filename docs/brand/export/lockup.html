@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  * { box-sizing: border-box; }
+  html, body { margin: 0; width: 1600px; height: 400px; overflow: hidden; }
+  body {
+    background: #EEF1EC;
+    display: grid;
+    place-items: center;
+    font-family: "Space Grotesk", "Segoe UI", Arial, sans-serif;
+  }
+  .lockup { display: flex; align-items: center; gap: 46px; }
+  .mark { height: 300px; width: auto; display: block; }
+  .name {
+    font-size: 224px;
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -0.055em;
+    color: #12211C;
+    transform: translateY(-4px);
+  }
+</style>
+</head>
+<body>
+  <div class="lockup">
+    <svg class="mark" viewBox="0 0 256 256" xmlns="http://www.w3.org/2000/svg" aria-label="Jobyn receipt mark">
+      <g transform="translate(0 4)">
+        <path fill="#12211C" d="M72 36 H184 A8 8 0 0 1 192 44 V178 H64 V44 A8 8 0 0 1 72 36 Z"/>
+        <path fill="#D98A2B" d="M64 178 H192 V196 L176 212 L160 196 L144 212 L128 196 L112 212 L96 196 L80 212 L64 196 Z"/>
+        <path d="M96 136 L120 160 L176 104" fill="none" stroke="#F3EEE3" stroke-width="28" stroke-linecap="square" stroke-linejoin="miter"/>
+      </g>
+    </svg>
+    <span class="name">jobyn</span>
+  </div>
+</body>
+</html>

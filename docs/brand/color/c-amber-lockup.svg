@@ -1,0 +1,11 @@
+<svg width="640" height="256" viewBox="0 0 640 256" xmlns="http://www.w3.org/2000/svg">
+  <title>Jobyn lockup — ink and amber</title>
+  <g transform="translate(24 50) scale(0.72)">
+    <g transform="translate(0 4)">
+      <path fill="#12211C" d="M72 36 H184 A8 8 0 0 1 192 44 V178 H64 V44 A8 8 0 0 1 72 36 Z"/>
+      <path fill="#D98A2B" d="M64 178 H192 V196 L176 212 L160 196 L144 212 L128 196 L112 212 L96 196 L80 212 L64 196 Z"/>
+      <path d="M96 136 L120 160 L176 104" fill="none" stroke="#F3EEE3" stroke-width="28" stroke-linecap="square" stroke-linejoin="miter"/>
+    </g>
+  </g>
+  <text x="196" y="178" font-family="Space Grotesk, Segoe UI, Arial, sans-serif" font-size="132" font-weight="500" letter-spacing="-4" fill="#12211C">jobyn</text>
+</svg>

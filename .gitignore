@@ -41,4 +41,7 @@ Thumbs.db
 .torch-cache/
 .pytest_cache/
 
+# machine-specific npm config
+frontend/.npmrc
+
 

@@ -1,7 +1,19 @@
 import { useRef, useState } from "react";
-import { AlertTriangle, Check, FileText, Github, Loader2, Plus, Upload, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  FileText,
+  Github,
+  Loader2,
+  Lock,
+  Plus,
+  Upload,
+  X,
+} from "lucide-react";
 import { formatBytes, isGithubUrl } from "../lib/format";
 import type { GitHubUser } from "../lib/types";
+import AnimatedButton from "./ui/animated-button";
+import { Button } from "./ui/button";
 
 interface IntakeFormProps {
   onSubmit: (file: File, repos: string[]) => void;
@@ -14,6 +26,7 @@ interface IntakeFormProps {
   authRequired: boolean;
   oauthEnabled: boolean;
   onConnect: () => void;
+  onDisconnect: () => void;
 }
 
 const MAX_BYTES = 4_000_000;
@@ -31,6 +44,7 @@ export default function IntakeForm({
   authRequired,
   oauthEnabled,
   onConnect,
+  onDisconnect,
 }: IntakeFormProps) {
   const [file, setFile] = useState<File | null>(null);
   const [repos, setRepos] = useState<string[]>([""]);
@@ -39,8 +53,8 @@ export default function IntakeForm({
   const [fileError, setFileError] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const validRepos = repos.map((r) => r.trim()).filter(Boolean);
-  const repoInvalid = repos.map((r) => r.trim().length > 0 && !isGithubUrl(r));
+  const validRepos = repos.map((repo) => repo.trim()).filter(Boolean);
+  const repoInvalid = repos.map((repo) => repo.trim().length > 0 && !isGithubUrl(repo));
   const canSubmit =
     !!file &&
     validRepos.length > 0 &&
@@ -53,7 +67,7 @@ export default function IntakeForm({
     if (!candidate) return;
     const lower = candidate.name.toLowerCase();
     if (!ALLOWED.some((ext) => lower.endsWith(ext))) {
-      setFileError("Use a PDF, plain-text or Markdown resume.");
+      setFileError("Use a PDF, plain-text or Markdown résumé.");
       setFile(null);
       return;
     }
@@ -66,6 +80,11 @@ export default function IntakeForm({
     setFile(candidate);
   }
 
+  function removeFile() {
+    setFile(null);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     setTouched(true);
@@ -73,235 +92,267 @@ export default function IntakeForm({
     onSubmit(file, validRepos);
   }
 
+  const githubTitle = authLoading
+    ? "Checking GitHub…"
+    : user
+      ? `Connected as @${user.login}`
+      : authRequired
+        ? "Connect GitHub"
+        : "GitHub connection";
+  const githubHint = user
+    ? "Read-only · public repositories only"
+    : authRequired
+      ? "Required to confirm repository ownership"
+      : "Optional · public repositories only";
+
   return (
-    <section id="intake" className="scroll-mt-20 border-t border-line">
-      <div className="mx-auto max-w-[1180px] px-5 py-16 sm:px-8 lg:py-20">
-        <div className="grid gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-4">
-            <p className="section-number">Intake</p>
-            <h2 className="display mt-4 text-4xl leading-[1.02] text-balance sm:text-5xl">
-              Bring the claim.
-              <br />
-              Bring the code.
-            </h2>
-            <p className="mt-5 max-w-sm text-[14px] leading-relaxed text-muted">
-              Upload a resume and up to five public GitHub repositories you own. Jobyn reads both,
-              then connects each technical claim to the files that can support it.
-            </p>
-            <div className="mt-7 space-y-2 border-t border-line pt-5">
-              {[
-                "PDF, TXT or Markdown · up to 4 MB",
-                "Public repositories you own or collaborate on",
-                "Content treated as untrusted data",
-              ].map((line) => (
-                <p key={line} className="font-mono text-[10px] uppercase tracking-[0.13em] text-muted">
-                  {line}
-                </p>
-              ))}
+    <section id="intake" className="scroll-mt-24">
+      <div className="shell-wide pb-16 pt-10 sm:pt-12 lg:pb-24">
+        <form onSubmit={handleSubmit} className="mx-auto max-w-[980px]" noValidate>
+          <div className="flex flex-col gap-3 rounded-2xl border border-line bg-surface/70 px-4 py-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
+            <div className="flex min-w-0 items-center gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-ink text-paper">
+                <Github className="h-4 w-4" aria-hidden="true" />
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-[14.5px] font-semibold leading-tight">{githubTitle}</p>
+                <p className="mt-0.5 text-[13px] text-muted">{githubHint}</p>
+              </div>
+            </div>
+
+            <div className="shrink-0">
+              {authLoading ? (
+                <span className="inline-flex items-center gap-2 text-[13px] text-muted">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  Checking
+                </span>
+              ) : user ? (
+                <button
+                  type="button"
+                  onClick={onDisconnect}
+                  className="btn-quiet"
+                >
+                  Disconnect
+                </button>
+              ) : oauthEnabled ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={onConnect}
+                  className="w-full sm:w-auto"
+                >
+                  <Github className="h-4 w-4" aria-hidden="true" />
+                  Connect
+                </Button>
+              ) : (
+                <span className="text-[13px] text-muted">Sign-in unavailable</span>
+              )}
             </div>
           </div>
 
-          <form onSubmit={handleSubmit} className="panel p-5 sm:p-7 lg:col-span-8" noValidate>
-            {authRequired && !user ? (
-              <div className="mb-7 flex flex-col gap-4 border border-line bg-ink/[0.025] p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex items-start gap-3">
-                  <Github className="mt-0.5 h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
-                  <div>
-                    <p className="eyebrow">GitHub verification</p>
-                    <p className="mt-2 max-w-md text-[12.5px] leading-relaxed text-muted">
-                      Connect the GitHub account that owns or collaborates on these repositories.
-                      Jobyn checks push access before reading any code.
-                    </p>
-                  </div>
-                </div>
-                {oauthEnabled ? (
-                  <button
-                    type="button"
-                    onClick={onConnect}
-                    disabled={authLoading}
-                    className="btn-primary shrink-0 !px-4 !py-2.5"
-                  >
-                    {authLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Github className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    Connect GitHub
-                  </button>
-                ) : (
-                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-contradicted">
-                    Sign-in not configured
-                  </span>
-                )}
+          <div className="mt-12">
+            <div className="flex items-end justify-between gap-4">
+              <div className="flex items-baseline gap-3">
+                <span className="text-[13px] font-semibold text-signal-deep">01</span>
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Résumé</h2>
               </div>
-            ) : user ? (
-              <div className="mb-7 flex items-center gap-2 border-b border-line pb-4 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                <Check className="h-3.5 w-3.5 text-verified" aria-hidden="true" />
-                Connected as @{user.login} · repository access verified
-              </div>
-            ) : null}
-
-            <div className="border-b border-line pb-7">
-              <label htmlFor="resume" className="eyebrow">
-                Resume
-              </label>
-
-              <div
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDrag(true);
-                }}
-                onDragLeave={() => setDrag(false)}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setDrag(false);
-                  pickFile(event.dataTransfer.files?.[0]);
-                }}
-                className={`mt-4 flex flex-col items-start justify-between gap-4 rounded-lg border border-dashed px-5 py-6 transition-colors sm:flex-row sm:items-center ${
-                  drag ? "border-accent bg-accent/[0.04]" : "border-line hover:border-ink/40"
-                }`}
-              >
-                <div className="flex items-start gap-4">
-                  <span className="mt-0.5 flex h-9 w-9 items-center justify-center border border-line">
-                    <FileText className="h-4 w-4 text-muted" aria-hidden="true" />
-                  </span>
-                  <div>
-                    <p className="text-[14px] font-medium">
-                      {file ? file.name : "Drop a resume here, or choose a file"}
-                    </p>
-                    <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted">
-                      {file ? formatBytes(file.size) : "PDF · TXT · MD"}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-3">
-                  {file ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setFile(null);
-                        if (inputRef.current) inputRef.current.value = "";
-                      }}
-                      className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted hover:text-contradicted"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" /> Remove
-                    </button>
-                  ) : null}
-                  <button type="button" onClick={() => inputRef.current?.click()} className="btn-ghost !px-4 !py-2">
-                    <Upload className="h-3.5 w-3.5" aria-hidden="true" />
-                    Choose file
-                  </button>
-                </div>
-                <input
-                  id="resume"
-                  ref={inputRef}
-                  type="file"
-                  accept=".pdf,.txt,.md,text/plain,application/pdf"
-                  className="sr-only"
-                  onChange={(event) => pickFile(event.target.files?.[0])}
-                />
-              </div>
-              {fileError ? (
-                <p className="mt-3 flex items-center gap-2 text-[12px] text-contradicted">
-                  <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" /> {fileError}
-                </p>
-              ) : null}
+              <span className="text-[13px] text-muted">PDF · TXT · MD</span>
             </div>
 
-            <div className="border-b border-line py-7">
-              <div className="flex items-baseline justify-between gap-4">
-                <span className="eyebrow">Public repositories</span>
-                <span className="font-mono text-[10px] text-muted">
-                  {validRepos.length}/{MAX_REPOS}
-                </span>
+            <div
+              onDragOver={(event) => {
+                event.preventDefault();
+                setDrag(true);
+              }}
+              onDragLeave={() => setDrag(false)}
+              onDrop={(event) => {
+                event.preventDefault();
+                setDrag(false);
+                pickFile(event.dataTransfer.files?.[0]);
+              }}
+              className={`mt-4 flex flex-col items-center justify-center rounded-2xl border border-dashed px-6 py-10 text-center transition-colors ${
+                drag ? "border-signal-deep bg-signal/15" : "border-line bg-surface/40 hover:border-ink/30"
+              }`}
+            >
+              {file ? (
+                <>
+                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-signal/30 text-signal-deep">
+                    <FileText className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <p className="mt-4 max-w-full truncate text-[18px] font-semibold">{file.name}</p>
+                  <p className="mt-1 text-[14px] text-muted">{formatBytes(file.size)}</p>
+                  <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => inputRef.current?.click()}
+                    >
+                      <Upload className="h-4 w-4" aria-hidden="true" />
+                      Replace
+                    </Button>
+                    <Button type="button" variant="ghost" size="sm" onClick={removeFile}>
+                      <X className="h-4 w-4" aria-hidden="true" />
+                      Remove
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-signal/25 text-signal-deep">
+                    <Upload className="h-6 w-6" aria-hidden="true" />
+                  </span>
+                  <p className="mt-4 text-[19px] font-semibold">Drop your résumé here</p>
+                  <p className="mt-1 text-[14px] text-muted">or choose a file · 4 MB max</p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => inputRef.current?.click()}
+                    className="mt-5"
+                  >
+                    Choose file
+                  </Button>
+                </>
+              )}
+              <label htmlFor="resume" className="sr-only">
+                Résumé file
+              </label>
+              <input
+                id="resume"
+                ref={inputRef}
+                type="file"
+                accept=".pdf,.txt,.md,text/plain,application/pdf"
+                className="sr-only"
+                onChange={(event) => pickFile(event.target.files?.[0])}
+              />
+            </div>
+
+            {fileError ? (
+              <p className="mt-3 flex items-center gap-2 text-[15px] text-contradicted">
+                <AlertTriangle className="h-4 w-4" aria-hidden="true" /> {fileError}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="mt-12">
+            <div className="flex items-end justify-between gap-4">
+              <div className="flex items-baseline gap-3">
+                <span className="text-[13px] font-semibold text-signal-deep">02</span>
+                <h2 className="text-[22px] font-semibold tracking-[-0.02em]">Repositories</h2>
               </div>
-              <div className="mt-4 space-y-4">
-                {repos.map((repo, index) => (
-                  <div key={index}>
-                    <div className="flex items-center gap-3">
-                      <span className="font-mono text-[10px] text-muted">0{index + 1}</span>
-                      <input
-                        value={repo}
-                        onChange={(event) => {
-                          const next = [...repos];
-                          next[index] = event.target.value;
-                          setRepos(next);
-                        }}
-                        onBlur={() => setTouched(true)}
-                        placeholder="https://github.com/owner/repository"
-                        aria-label={`Repository URL ${index + 1}`}
-                        aria-invalid={touched && repoInvalid[index]}
-                        className="field"
-                        spellCheck={false}
-                      />
-                      {repos.length > 1 ? (
-                        <button
-                          type="button"
-                          onClick={() => setRepos(repos.filter((_, i) => i !== index))}
-                          aria-label={`Remove repository ${index + 1}`}
-                          className="p-1 text-muted transition-colors hover:text-contradicted"
-                        >
-                          <X className="h-4 w-4" aria-hidden="true" />
-                        </button>
-                      ) : null}
-                    </div>
-                    {touched && repoInvalid[index] ? (
-                      <p className="ml-7 mt-1.5 text-[11.5px] text-contradicted">
-                        Enter a public GitHub repository URL, e.g. https://github.com/owner/repo
-                      </p>
+              <span className="text-[13px] text-muted">
+                {validRepos.length}/{MAX_REPOS}
+              </span>
+            </div>
+            <p className="mt-2 text-[15px] leading-relaxed text-muted">
+              Public repos you own. Add the ones that back your claims.
+            </p>
+
+            <div className="mt-4 space-y-2.5">
+              {repos.map((repo, index) => (
+                <div key={index}>
+                  <div className="flex items-center gap-2.5">
+                    <Github className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+                    <input
+                      value={repo}
+                      onChange={(event) => {
+                        const next = [...repos];
+                        next[index] = event.target.value;
+                        setRepos(next);
+                      }}
+                      onBlur={() => setTouched(true)}
+                      placeholder="https://github.com/owner/repository"
+                      aria-label={`Repository URL ${index + 1}`}
+                      aria-invalid={touched && repoInvalid[index]}
+                      className="field font-mono text-[14.5px]"
+                      spellCheck={false}
+                      inputMode="url"
+                    />
+                    {repos.length > 1 ? (
+                      <button
+                        type="button"
+                        onClick={() => setRepos(repos.filter((_, i) => i !== index))}
+                        aria-label={`Remove repository ${index + 1}`}
+                        className="rounded-md p-2 text-muted transition-colors hover:bg-paper2 hover:text-contradicted"
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
                     ) : null}
                   </div>
-                ))}
-              </div>
-              {repos.length < MAX_REPOS ? (
-                <button
-                  type="button"
-                  onClick={() => setRepos([...repos, ""])}
-                  className="mt-5 inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-muted transition-colors hover:text-ink"
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add repository
-                </button>
-              ) : null}
+                  {touched && repoInvalid[index] ? (
+                    <p className="ml-6 mt-1.5 text-[14px] text-contradicted">
+                      Enter a public GitHub URL, e.g. https://github.com/owner/repo
+                    </p>
+                  ) : null}
+                </div>
+              ))}
             </div>
 
-            {error ? (
-              <div
-                role="alert"
-                className="mt-6 border-l-2 border-contradicted bg-contradicted/[0.05] px-4 py-3 text-[13px] leading-relaxed text-contradicted"
-              >
-                {error}
-              </div>
-            ) : null}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+              {repos.length < MAX_REPOS ? (
+                <button type="button" onClick={() => setRepos([...repos, ""])} className="btn-quiet">
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Add repository
+                </button>
+              ) : (
+                <span />
+              )}
+              <span className="text-[13px] text-muted">Public only</span>
+            </div>
+          </div>
 
-            <div className="mt-7 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="max-w-sm text-[11.5px] leading-relaxed text-muted">
+          {error ? (
+            <div
+              role="alert"
+              className="mt-5 border-l-2 border-contradicted bg-contradicted/[0.05] px-4 py-3 text-[15.5px] leading-relaxed text-contradicted"
+            >
+              {error}
+            </div>
+          ) : null}
+
+          <div className="mt-12 border-t border-line pt-6">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="flex items-center gap-2 text-[14px] leading-relaxed text-muted">
+                <Lock className="h-4 w-4 shrink-0 text-signal-deep" aria-hidden="true" />
                 {authRequired && !user
-                  ? "Connect GitHub above to verify repository ownership before running an analysis."
-                  : "Resume text is processed in memory for this request. Repository content is never executed."}
+                  ? "Connect GitHub above to confirm repository ownership."
+                  : "Read-only access. Résumé processed in memory."}
               </p>
-              <button type="submit" disabled={!canSubmit} className="btn-primary min-w-[190px]">
+              <AnimatedButton
+                type="submit"
+                size="lg"
+                disabled={!canSubmit}
+                className="w-full sm:w-auto sm:min-w-[230px]"
+              >
                 {loading ? (
                   <>
                     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Analysing
                   </>
                 ) : (
-                  "Run evidence analysis"
+                  <>
+                    Run the check
+                    <ArrowRight
+                      className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5"
+                      aria-hidden="true"
+                    />
+                  </>
                 )}
-              </button>
+              </AnimatedButton>
             </div>
 
-            <div className="mt-6 border-t border-line pt-5">
+            <div className="mt-5 border-t border-line pt-4">
               <button
                 type="button"
                 onClick={onSample}
                 disabled={sampleLoading}
-                className="font-mono text-[10px] uppercase tracking-[0.16em] text-muted underline-offset-4 transition-colors hover:text-ink hover:underline"
+                className="btn-quiet underline-offset-4 hover:underline"
               >
-                {sampleLoading ? "Loading sample…" : "No files handy? Open the bundled sample →"}
+                {sampleLoading ? "Loading sample…" : "Just looking? Open a sample report"}
               </button>
             </div>
-          </form>
-        </div>
+          </div>
+        </form>
       </div>
     </section>
   );

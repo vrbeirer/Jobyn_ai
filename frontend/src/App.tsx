@@ -1,12 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useReducedMotion } from "framer-motion";
-import Header from "./components/Header";
-import Hero from "./components/Hero";
-import IntakeForm from "./components/IntakeForm";
-import Processing from "./components/Processing";
-import Results from "./components/Results";
-import Method from "./components/Method";
-import Footer from "./components/Footer";
+import SitePage from "./components/site/SitePage";
+import WorkspacePage from "./components/workspace/WorkspacePage";
+import TransitionOverlay from "./components/TransitionOverlay";
 import { ApiError, analyze, getMe, getMeta, getSample, logout } from "./lib/api";
 import {
   clearSessionToken,
@@ -15,10 +11,14 @@ import {
   githubConnectUrl,
   setSessionToken,
 } from "./lib/session";
+import { getRoute, navigate, type Route } from "./lib/router";
 import type { AnalysisResult, GitHubUser } from "./lib/types";
+
+type Transition = { target: string; sample: boolean };
 
 export default function App() {
   const reduce = useReducedMotion();
+  const [route, setRoute] = useState<Route>(getRoute);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [loading, setLoading] = useState(false);
   const [sampleLoading, setSampleLoading] = useState(false);
@@ -29,7 +29,16 @@ export default function App() {
   const [authRequired, setAuthRequired] = useState(true);
   const [oauthEnabled, setOauthEnabled] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
-  const resultsRef = useRef<HTMLDivElement>(null);
+  const [transition, setTransition] = useState<Transition | null>(null);
+
+  useEffect(() => {
+    const onPop = () => {
+      setRoute(getRoute());
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+    };
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -67,11 +76,12 @@ export default function App() {
         setUser(me);
         if (token) {
           window.setTimeout(() => {
+            if (getRoute() !== "app") return;
             document.getElementById("intake")?.scrollIntoView({
               behavior: reduce ? "auto" : "smooth",
               block: "start",
             });
-          }, 120);
+          }, 160);
         }
       })
       .catch((err) => {
@@ -103,21 +113,22 @@ export default function App() {
   function handleLogout() {
     clearSessionToken();
     setUser(null);
+    setAuthError(null);
     void logout().catch(() => undefined);
   }
 
   function scrollToResults() {
     window.setTimeout(() => {
-      resultsRef.current?.scrollIntoView({
+      document.getElementById("report")?.scrollIntoView({
         behavior: reduce ? "auto" : "smooth",
         block: "start",
       });
-    }, 80);
+    }, 120);
   }
 
   async function handleAnalyze(file: File, repos: string[]) {
     if (authRequired && !user) {
-      setError("Connect GitHub so Jobyn can verify that you own the repositories you submit.");
+      setError("Connect GitHub so jobyn.ai can verify that you own the repositories you submit.");
       return;
     }
     setError(null);
@@ -144,13 +155,13 @@ export default function App() {
     }
   }
 
-  async function handleSample() {
+  async function loadSample() {
     setError(null);
     setSampleLoading(true);
     try {
       const data = await getSample();
       setResult(data);
-      scrollToResults();
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Could not load the sample analysis.");
     } finally {
@@ -158,41 +169,68 @@ export default function App() {
     }
   }
 
+  function startOwnCheck() {
+    setResult(null);
+    setError(null);
+    navigate("/app");
+  }
+
+  function enterApp(sample = false) {
+    if (transition) return;
+    const target = sample ? "/app?sample=1" : "/app";
+    if (reduce) {
+      navigate(target);
+      return;
+    }
+    setTransition({ target, sample });
+    window.setTimeout(() => {
+      navigate(target);
+      window.setTimeout(() => setTransition(null), 560);
+    }, 5000);
+  }
+
+  function handleSample() {
+    if (route === "landing") {
+      enterApp(true);
+      return;
+    }
+    void loadSample();
+  }
+
+  useEffect(() => {
+    if (route !== "app") return;
+    if (result || sampleLoading) return;
+    if (new URLSearchParams(window.location.search).has("sample")) {
+      void loadSample();
+    }
+    // Only react to entering the workspace.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route]);
+
   return (
     <div id="top" className="min-h-screen">
-      <Header
-        onSample={handleSample}
-        sampleLoading={sampleLoading}
-        user={user}
-        authLoading={authLoading}
-        authRequired={authRequired}
-        oauthEnabled={oauthEnabled}
-        onConnect={handleConnect}
-        onLogout={handleLogout}
-      />
-      <main>
-        <Hero onSample={handleSample} sampleLoading={sampleLoading} />
-        <IntakeForm
-          onSubmit={handleAnalyze}
-          onSample={handleSample}
+      {route === "landing" ? (
+        <SitePage onStart={() => enterApp(false)} onSample={handleSample} />
+      ) : (
+        <WorkspacePage
+          result={result}
           loading={loading}
-          sampleLoading={sampleLoading}
+          stage={stage}
           error={error || authError}
+          sampleLoading={sampleLoading}
           user={user}
           authLoading={authLoading}
           authRequired={authRequired}
           oauthEnabled={oauthEnabled}
+          onAnalyze={handleAnalyze}
+          onSample={handleSample}
           onConnect={handleConnect}
+          onLogout={handleLogout}
+          onStartOwn={startOwnCheck}
+          onHome={() => navigate("/")}
         />
-        {loading ? <Processing stage={stage} /> : null}
-        {result && !loading ? (
-          <div ref={resultsRef} className="scroll-mt-20">
-            <Results result={result} />
-          </div>
-        ) : null}
-        <Method />
-      </main>
-      <Footer />
+      )}
+      <TransitionOverlay show={!!transition} />
     </div>
   );
 }

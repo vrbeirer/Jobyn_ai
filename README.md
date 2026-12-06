@@ -1,6 +1,7 @@
-# Jobyn.ai V2
+# Jobyn.ai
 
-Evidence-based technical skill intelligence.
+Jobyn checks the technical claims on your résumé against your public GitHub code.
+It gives you an evidence report with the exact file behind every verdict.
 
 Jobyn reads a resume, inspects public GitHub repositories, and traces each technical claim to the code that supports it — or says plainly that the evidence is missing. It is a portfolio evidence reader, not a hiring decision, a proficiency score, or a ranking engine.
 
