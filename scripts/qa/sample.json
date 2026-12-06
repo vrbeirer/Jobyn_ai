@@ -1,0 +1,470 @@
+﻿{
+    "is_sample":  true,
+    "generated_at":  "2026-12-03T18:14:32.065045+00:00",
+    "resume":  {
+                   "filename":  "sample-resume.txt",
+                   "characters":  695,
+                   "claims_found":  6,
+                   "detected_sections":  [
+                                             "summary",
+                                             "projects",
+                                             "skills"
+                                         ]
+               },
+    "repositories":  [
+                         {
+                             "url":  "https://github.com/jobyn/demo-evidence-repo",
+                             "owner":  "jobyn",
+                             "name":  "demo-evidence-repo",
+                             "default_branch":  "main",
+                             "files_inspected":  6,
+                             "bytes_inspected":  2628,
+                             "skipped_files":  0,
+                             "error":  null
+                         }
+                     ],
+    "skills":  [
+                   {
+                       "name":  "LLM Integration",
+                       "category":  "AI/ML",
+                       "claimed":  true,
+                       "demonstrated":  true,
+                       "transferable":  false,
+                       "evidence_level":  "implemented",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume and corroborated by repository evidence. Demonstrated by llm provider integration in the inspected source files.",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/llm/router.py",
+                                            "kind":  "source",
+                                            "snippet":  "from groq import Groq",
+                                            "line_start":  null,
+                                            "url":  null
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/api.py",
+                                            "kind":  "source",
+                                            "snippet":  "from src.llm.router import generate",
+                                            "line_start":  3,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/api.py"
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "README.md",
+                                            "kind":  "readme",
+                                            "snippet":  "evidence engine. It contains a multi-provider LLM gateway and a retrieval",
+                                            "line_start":  4,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/README.md"
+                                        }
+                                    ]
+                   },
+                   {
+                       "name":  "RAG",
+                       "category":  "AI/ML",
+                       "claimed":  true,
+                       "demonstrated":  true,
+                       "transferable":  false,
+                       "evidence_level":  "implemented",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume and corroborated by repository evidence. Demonstrated by retrieval-augmented generation pipeline in the inspected source files.",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/rag/pipeline.py",
+                                            "kind":  "source",
+                                            "snippet":  "import faiss",
+                                            "line_start":  null,
+                                            "url":  null
+                                        }
+                                    ]
+                   },
+                   {
+                       "name":  "Vector Search",
+                       "category":  "AI/ML",
+                       "claimed":  true,
+                       "demonstrated":  true,
+                       "transferable":  false,
+                       "evidence_level":  "implemented",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume and corroborated by repository evidence. Demonstrated by vector similarity search in the inspected source files.",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/rag/pipeline.py",
+                                            "kind":  "source",
+                                            "snippet":  "import faiss",
+                                            "line_start":  null,
+                                            "url":  null
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/rag/pipeline.py",
+                                            "kind":  "source",
+                                            "snippet":  "import faiss",
+                                            "line_start":  2,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/rag/pipeline.py"
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "requirements.txt",
+                                            "kind":  "dependency",
+                                            "snippet":  "faiss-cpu",
+                                            "line_start":  null,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/requirements.txt"
+                                        }
+                                    ]
+                   },
+                   {
+                       "name":  "FastAPI",
+                       "category":  "Backend",
+                       "claimed":  true,
+                       "demonstrated":  true,
+                       "transferable":  false,
+                       "evidence_level":  "used",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume and corroborated by repository evidence. Used in source code, but no distinctive implementation pattern was detected.",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/api.py",
+                                            "kind":  "source",
+                                            "snippet":  "from fastapi import FastAPI",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/api.py"
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "requirements.txt",
+                                            "kind":  "dependency",
+                                            "snippet":  "fastapi",
+                                            "line_start":  null,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/requirements.txt"
+                                        }
+                                    ]
+                   },
+                   {
+                       "name":  "Embeddings",
+                       "category":  "AI/ML",
+                       "claimed":  false,
+                       "demonstrated":  true,
+                       "transferable":  false,
+                       "evidence_level":  "implemented",
+                       "confidence":  null,
+                       "rationale":  "Demonstrated by embedding / retrieval implementation in the inspected source files.",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/rag/pipeline.py",
+                                            "kind":  "source",
+                                            "snippet":  "import faiss",
+                                            "line_start":  null,
+                                            "url":  null
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "requirements.txt",
+                                            "kind":  "dependency",
+                                            "snippet":  "sentence-transformers",
+                                            "line_start":  null,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/requirements.txt"
+                                        }
+                                    ]
+                   },
+                   {
+                       "name":  "Testing",
+                       "category":  "Engineering",
+                       "claimed":  false,
+                       "demonstrated":  true,
+                       "transferable":  false,
+                       "evidence_level":  "implemented",
+                       "confidence":  null,
+                       "rationale":  "Demonstrated by automated tests in the inspected source files.",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/tests/test_router.py",
+                                            "kind":  "source",
+                                            "snippet":  "assert generate(\"hello\") == \"ok\"",
+                                            "line_start":  null,
+                                            "url":  null
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "requirements.txt",
+                                            "kind":  "dependency",
+                                            "snippet":  "pytest",
+                                            "line_start":  null,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/requirements.txt"
+                                        }
+                                    ]
+                   },
+                   {
+                       "name":  "Docker",
+                       "category":  "Infrastructure",
+                       "claimed":  true,
+                       "demonstrated":  false,
+                       "transferable":  false,
+                       "evidence_level":  "declared",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume. No matching evidence was found in the supplied repositories.",
+                       "evidence":  [
+
+                                    ]
+                   },
+                   {
+                       "name":  "Kubernetes",
+                       "category":  "Infrastructure",
+                       "claimed":  true,
+                       "demonstrated":  false,
+                       "transferable":  false,
+                       "evidence_level":  "declared",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume. No matching evidence was found in the supplied repositories.",
+                       "evidence":  [
+
+                                    ]
+                   },
+                   {
+                       "name":  "LangChain",
+                       "category":  "AI/ML",
+                       "claimed":  true,
+                       "demonstrated":  false,
+                       "transferable":  false,
+                       "evidence_level":  "declared",
+                       "confidence":  null,
+                       "rationale":  "Declared in a dependency or configuration file. Declaration alone is not proof of expertise.",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "requirements.txt",
+                                            "kind":  "dependency",
+                                            "snippet":  "langchain",
+                                            "line_start":  null,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/requirements.txt"
+                                        }
+                                    ]
+                   },
+                   {
+                       "name":  "PostgreSQL",
+                       "category":  "Data",
+                       "claimed":  true,
+                       "demonstrated":  false,
+                       "transferable":  false,
+                       "evidence_level":  "declared",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume. No matching evidence was found in the supplied repositories.",
+                       "evidence":  [
+
+                                    ]
+                   },
+                   {
+                       "name":  "PyTorch",
+                       "category":  "AI/ML",
+                       "claimed":  true,
+                       "demonstrated":  false,
+                       "transferable":  false,
+                       "evidence_level":  "declared",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume. No matching evidence was found in the supplied repositories.",
+                       "evidence":  [
+
+                                    ]
+                   },
+                   {
+                       "name":  "Python",
+                       "category":  "Language",
+                       "claimed":  true,
+                       "demonstrated":  false,
+                       "transferable":  false,
+                       "evidence_level":  "declared",
+                       "confidence":  null,
+                       "rationale":  "Claimed on the resume. No matching evidence was found in the supplied repositories.",
+                       "evidence":  [
+
+                                    ]
+                   },
+                   {
+                       "name":  "Hugging Face Transformers",
+                       "category":  "AI/ML",
+                       "claimed":  false,
+                       "demonstrated":  false,
+                       "transferable":  false,
+                       "evidence_level":  "declared",
+                       "confidence":  null,
+                       "rationale":  "Declared in a dependency or configuration file. Declaration alone is not proof of expertise.",
+                       "evidence":  [
+
+                                    ]
+                   }
+               ],
+    "claims":  [
+                   {
+                       "claim":  "Implemented multi-provider LLM failover with automatic retries across Groq and Gemini.",
+                       "classification":  "supported",
+                       "confidence":  0.476,
+                       "repo":  "jobyn/demo-evidence-repo",
+                       "file_path":  "src/llm/router.py",
+                       "evidence_snippet":  "import os from groq import Groq import google.generativeai as genai genai.configure(api_key=os.environ.get(\"GEMINI_API_KEY\", \"\")) groq_client = Groq(api_key=os.environ.get(\"GROQ_API_KEY\", \"\")) def call_groq(prompt: str) -\u003e str: response = groq_client.chat.comp",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/llm/router.py",
+                                            "kind":  "source",
+                                            "snippet":  "import os from groq import Groq import google.generativeai as genai genai.configure(api_key=os.environ.get(\"GEMINI_API_KEY\", \"\")) groq_client = Groq(api_key=os.environ.get(\"GROQ_API_KEY\", \"\")) def call_groq(prompt: str) -\u003e str: response = groq_client.chat.comp",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/llm/router.py"
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/tests/test_router.py",
+                                            "kind":  "source",
+                                            "snippet":  "from src.llm.router import generate def test_generate_returns_text(monkeypatch): monkeypatch.setattr(\"src.llm.router.call_groq\", lambda prompt: \"ok\") assert generate(\"hello\") == \"ok\"",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/tests/test_router.py"
+                                        }
+                                    ],
+                       "explanation":  "Repository evidence in jobyn/demo-evidence-repo/src/llm/router.py contains a concrete implementation matching the claim.",
+                       "basis":  "verified_evidence",
+                       "method":  "minilm-cross-encoder-finetuned-v1-int8",
+                       "limitations":  "Classification is produced by a compact model over retrieved excerpts. It describes whether the supplied repositories support the wording of the claim, not the candidate\u0027s professional ability."
+                   },
+                   {
+                       "claim":  "Built a retrieval-augmented generation pipeline using embeddings and vector search over internal documents.",
+                       "classification":  "supported",
+                       "confidence":  0.475,
+                       "repo":  "jobyn/demo-evidence-repo",
+                       "file_path":  "src/rag/pipeline.py",
+                       "evidence_snippet":  "from sentence_transformers import SentenceTransformer import faiss import numpy as np from src.llm.router import generate model = SentenceTransformer(\"all-MiniLM-L6-v2\") def build_index(documents: list[str]): embeddings = model.encode(documents, normalize_embe",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/rag/pipeline.py",
+                                            "kind":  "source",
+                                            "snippet":  "from sentence_transformers import SentenceTransformer import faiss import numpy as np from src.llm.router import generate model = SentenceTransformer(\"all-MiniLM-L6-v2\") def build_index(documents: list[str]): embeddings = model.encode(documents, normalize_embe",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/rag/pipeline.py"
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/rag/pipeline.py",
+                                            "kind":  "source",
+                                            "snippet":  "context = \"\\n\\n\".join(retrieve(query, documents, index)) prompt = f\"Use the context to answer.\\n\\nContext:\\n{context}\\n\\nQuestion: {query}\" return generate(prompt)",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/rag/pipeline.py"
+                                        }
+                                    ],
+                       "explanation":  "Repository evidence in jobyn/demo-evidence-repo/src/rag/pipeline.py contains a concrete implementation matching the claim.",
+                       "basis":  "verified_evidence",
+                       "method":  "minilm-cross-encoder-finetuned-v1-int8",
+                       "limitations":  "Classification is produced by a compact model over retrieved excerpts. It describes whether the supplied repositories support the wording of the claim, not the candidate\u0027s professional ability."
+                   },
+                   {
+                       "claim":  "Built a retrieval pipeline with a custom cross-encoder reranker.",
+                       "classification":  "contradicted",
+                       "confidence":  0.389,
+                       "repo":  "jobyn/demo-evidence-repo",
+                       "file_path":  "README.md",
+                       "evidence_snippet":  "# Demo Evidence Repo A small, intentionally simple service used only to demonstrate the Jobyn.ai evidence engine. It contains a multi-provider LLM gateway and a retrieval pipeline so the sample analysis exercises real detection code. This repository is bundled",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "README.md",
+                                            "kind":  "readme",
+                                            "snippet":  "# Demo Evidence Repo A small, intentionally simple service used only to demonstrate the Jobyn.ai evidence engine. It contains a multi-provider LLM gateway and a retrieval pipeline so the sample analysis exercises real detection code. This repository is bundled",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/README.md"
+                                        }
+                                    ],
+                       "explanation":  "Evidence in jobyn/demo-evidence-repo/README.md conflicts with the claim (negation, stub or removed behaviour).",
+                       "basis":  "model_inference",
+                       "method":  "minilm-cross-encoder-finetuned-v1-int8",
+                       "limitations":  "Classification is produced by a compact model over retrieved excerpts. It describes whether the supplied repositories support the wording of the claim, not the candidate\u0027s professional ability."
+                   },
+                   {
+                       "claim":  "Implemented streaming token output for the gateway.",
+                       "classification":  "partial",
+                       "confidence":  0.367,
+                       "repo":  "jobyn/demo-evidence-repo",
+                       "file_path":  "src/llm/router.py",
+                       "evidence_snippet":  "import os from groq import Groq import google.generativeai as genai genai.configure(api_key=os.environ.get(\"GEMINI_API_KEY\", \"\")) groq_client = Groq(api_key=os.environ.get(\"GROQ_API_KEY\", \"\")) def call_groq(prompt: str) -\u003e str: response = groq_client.chat.comp",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "src/llm/router.py",
+                                            "kind":  "source",
+                                            "snippet":  "import os from groq import Groq import google.generativeai as genai genai.configure(api_key=os.environ.get(\"GEMINI_API_KEY\", \"\")) groq_client = Groq(api_key=os.environ.get(\"GROQ_API_KEY\", \"\")) def call_groq(prompt: str) -\u003e str: response = groq_client.chat.comp",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/src/llm/router.py"
+                                        },
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "README.md",
+                                            "kind":  "readme",
+                                            "snippet":  "# Demo Evidence Repo A small, intentionally simple service used only to demonstrate the Jobyn.ai evidence engine. It contains a multi-provider LLM gateway and a retrieval pipeline so the sample analysis exercises real detection code. This repository is bundled",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/README.md"
+                                        }
+                                    ],
+                       "explanation":  "Evidence in jobyn/demo-evidence-repo/README.md covers part of the claim but not its full scope.",
+                       "basis":  "verified_evidence",
+                       "method":  "minilm-cross-encoder-finetuned-v1-int8",
+                       "limitations":  "Classification is produced by a compact model over retrieved excerpts. It describes whether the supplied repositories support the wording of the claim, not the candidate\u0027s professional ability."
+                   },
+                   {
+                       "claim":  "Deployed the gateway on Kubernetes with horizontal autoscaling.",
+                       "classification":  "partial",
+                       "confidence":  0.398,
+                       "repo":  "jobyn/demo-evidence-repo",
+                       "file_path":  "README.md",
+                       "evidence_snippet":  "# Demo Evidence Repo A small, intentionally simple service used only to demonstrate the Jobyn.ai evidence engine. It contains a multi-provider LLM gateway and a retrieval pipeline so the sample analysis exercises real detection code. This repository is bundled",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "README.md",
+                                            "kind":  "readme",
+                                            "snippet":  "# Demo Evidence Repo A small, intentionally simple service used only to demonstrate the Jobyn.ai evidence engine. It contains a multi-provider LLM gateway and a retrieval pipeline so the sample analysis exercises real detection code. This repository is bundled",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/README.md"
+                                        }
+                                    ],
+                       "explanation":  "Evidence in jobyn/demo-evidence-repo/README.md covers part of the claim but not its full scope.",
+                       "basis":  "model_inference",
+                       "method":  "minilm-cross-encoder-finetuned-v1-int8",
+                       "limitations":  "Classification is produced by a compact model over retrieved excerpts. It describes whether the supplied repositories support the wording of the claim, not the candidate\u0027s professional ability."
+                   },
+                   {
+                       "claim":  "Integrated LangChain for agent orchestration and tool routing.",
+                       "classification":  "partial",
+                       "confidence":  0.392,
+                       "repo":  "jobyn/demo-evidence-repo",
+                       "file_path":  "requirements.txt",
+                       "evidence_snippet":  "fastapi groq google-generativeai langchain sentence-transformers faiss-cpu pytest",
+                       "evidence":  [
+                                        {
+                                            "repo":  "jobyn/demo-evidence-repo",
+                                            "path":  "requirements.txt",
+                                            "kind":  "dependency",
+                                            "snippet":  "fastapi groq google-generativeai langchain sentence-transformers faiss-cpu pytest",
+                                            "line_start":  1,
+                                            "url":  "https://github.com/jobyn/demo-evidence-repo/blob/main/requirements.txt"
+                                        }
+                                    ],
+                       "explanation":  "Evidence in jobyn/demo-evidence-repo/requirements.txt covers part of the claim but not its full scope.",
+                       "basis":  "model_inference",
+                       "method":  "minilm-cross-encoder-finetuned-v1-int8",
+                       "limitations":  "Classification is produced by a compact model over retrieved excerpts. It describes whether the supplied repositories support the wording of the claim, not the candidate\u0027s professional ability."
+                   }
+               ],
+    "engine":  {
+                   "classifier":  "minilm-cross-encoder-finetuned-v1",
+                   "classifier_version":  "ready",
+                   "llm":  "disabled",
+                   "retrieval":  "tfidf-cosine",
+                   "classifier_training":  "ready"
+               },
+    "warnings":  [
+                     "Sample analysis: computed by the same engine from a bundled demo repository. It is not a real candidate and contains no personal data."
+                 ]
+}
