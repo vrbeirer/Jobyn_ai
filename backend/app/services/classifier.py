@@ -53,6 +53,7 @@ class ClaimClassifier:
         self.session = None
         self.tokenizer = None
         self.temperature = 1.0
+        self.class_bias = [0.0] * len(LABEL_ORDER)
         self.labels = LABEL_ORDER
         self.version = "heuristic-tfidf-v1"
         self.precision = "n/a"
@@ -90,6 +91,9 @@ class ClaimClassifier:
             if meta_path.exists():
                 meta = json.loads(meta_path.read_text(encoding="utf-8"))
                 self.temperature = float(meta.get("temperature", 1.0)) or 1.0
+                bias = meta.get("class_bias")
+                if isinstance(bias, list) and len(bias) == len(self.labels):
+                    self.class_bias = [float(value) for value in bias]
                 self.version = str(meta.get("version", "minilm-onnx"))
                 self.precision = str(meta.get("precision", "int8"))
             self.available = True
@@ -126,7 +130,10 @@ class ClaimClassifier:
         available_inputs = {i.name for i in self.session.get_inputs()}
         feed = {k: v for k, v in inputs.items() if k in available_inputs}
         logits = self.session.run(None, feed)[0][0]
-        scaled = [float(x) / max(self.temperature, 1e-6) for x in logits]
+        scaled = [
+            (float(x) + self.class_bias[i]) / max(self.temperature, 1e-6)
+            for i, x in enumerate(logits)
+        ]
         peak = max(scaled)
         exps = [math.exp(x - peak) for x in scaled]
         total = sum(exps) or 1.0

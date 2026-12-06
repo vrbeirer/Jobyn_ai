@@ -79,6 +79,56 @@ def fit_temperature(logits: np.ndarray, labels: np.ndarray) -> float:
     return best_temperature
 
 
+def _macro_f1(labels: np.ndarray, predictions: np.ndarray) -> float:
+    _, _, macro_f1, _ = precision_recall_fscore_support(
+        labels, predictions, average="macro", zero_division=0
+    )
+    return float(macro_f1)
+
+
+def fit_class_bias(
+    logits: np.ndarray,
+    labels: np.ndarray,
+    num_labels: int = 4,
+    low: float = -1.5,
+    high: float = 1.5,
+    step: float = 0.25,
+    rounds: int = 6,
+) -> tuple[list[float], float]:
+    """Greedy per-class additive logit bias to improve validation macro F1.
+
+    Some classes (notably ``insufficient``) are systematically under-predicted
+    because neighbouring classes absorb their examples. Adding a learned offset
+    per class before the argmax is a cheap post-hoc correction that needs no
+    retraining and survives ONNX export: the offsets live in ``metadata.json``
+    and are applied by the backend. Biases are only kept when they improve on
+    the unbiased validation macro F1.
+    """
+    logits = np.asarray(logits, dtype=np.float64)
+    labels = np.asarray(labels)
+    biases = np.zeros(num_labels, dtype=np.float64)
+    unbiased = _macro_f1(labels, np.argmax(logits, axis=1))
+    best = unbiased
+    grid = np.arange(low, high + 1e-9, step)
+    for _ in range(rounds):
+        improved = False
+        for cls in range(num_labels):
+            current = biases[cls]
+            for candidate in grid:
+                if candidate == current:
+                    continue
+                trial = biases.copy()
+                trial[cls] = candidate
+                score = _macro_f1(labels, np.argmax(logits + trial, axis=1))
+                if score > best + 1e-9:
+                    best, biases, improved = score, trial, True
+        if not improved:
+            break
+    if best <= unbiased + 1e-6:
+        return [0.0] * num_labels, round(unbiased, 4)
+    return [round(float(x), 4) for x in biases], round(float(best), 4)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--data", default="ml/data")
@@ -175,19 +225,27 @@ def main() -> None:
         metrics = trainer.evaluate()
         val_output = trainer.predict(val_ds)
         temperature = fit_temperature(val_output.predictions, val_output.label_ids)
+        class_bias, biased_val_macro_f1 = fit_class_bias(
+            val_output.predictions, val_output.label_ids, len(LABELS)
+        )
         if mlflow is not None:
             mlflow.log_metrics(
                 {key: float(value) for key, value in metrics.items() if isinstance(value, (int, float))}
             )
             mlflow.log_metric("temperature", temperature)
+            mlflow.log_metric("val_macro_f1_with_class_bias", biased_val_macro_f1)
+            for index, value in enumerate(class_bias):
+                mlflow.log_metric(f"class_bias.{LABELS[index]}", value)
         trainer.save_model(str(output))
         tokenizer.save_pretrained(str(output))
         (output / "labels.json").write_text(json.dumps(LABELS), encoding="utf-8")
         metadata = {
-            "version": "minilm-cross-encoder-finetuned-v1",
+            "version": "minilm-cross-encoder-finetuned-v2",
             "base_model": args.base_model,
             "precision": "fp32",
             "temperature": temperature,
+            "class_bias": class_bias,
+            "validation_macro_f1_with_bias": biased_val_macro_f1,
             "labels": LABELS,
             "epochs": args.epochs,
             "seed": args.seed,
@@ -196,6 +254,7 @@ def main() -> None:
         if mlflow is not None:
             mlflow.log_dict(metadata, "metadata.json")
         print(json.dumps(metrics, indent=2))
+        print(f"Temperature: {temperature} | class bias: {class_bias} | biased val macro F1: {biased_val_macro_f1}")
 
     print(f"Saved fine-tuned model to {output}")
 

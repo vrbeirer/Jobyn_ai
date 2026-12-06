@@ -160,6 +160,154 @@ CORE: list[dict[str, str]] = [
         "claim": "Added CI checks that run on every pull request.",
         "evidence": "# CI checks not implemented\non: workflow_dispatch\njobs:\n  build:\n    steps:\n      - run: echo 'tests disabled'",
     },
+    # --- supported additions ---
+    {
+        "label": "supported",
+        "group": "docker-multistage",
+        "claim": "Containerised the API with a multi-stage Docker build producing a slim production image.",
+        "evidence": "FROM node:20 AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci && npm run build\n\nFROM nginx:alpine\nCOPY --from=build /app/dist /usr/share/nginx/html",
+    },
+    {
+        "label": "supported",
+        "group": "celery-jobs",
+        "claim": "Implemented asynchronous background jobs with Celery and a Redis broker.",
+        "evidence": "from celery import Celery\napp = Celery('tasks', broker='redis://localhost:6379/0')\n\n@app.task\ndef send_report(user_id: int):\n    return build_report(user_id)",
+    },
+    {
+        "label": "supported",
+        "group": "graphql-api",
+        "claim": "Exposed a GraphQL API with a schema and resolvers for queries and mutations.",
+        "evidence": "import strawberry\n\n@strawberry.type\nclass Query:\n    @strawberry.field\n    def user(self, id: int) -> User:\n        return db.get_user(id)\n\nschema = strawberry.Schema(query=Query)",
+    },
+    {
+        "label": "supported",
+        "group": "pgvector-search",
+        "claim": "Built semantic search with pgvector and cosine distance queries in PostgreSQL.",
+        "evidence": "CREATE TABLE documents (id SERIAL PRIMARY KEY, embedding VECTOR(384));\nSELECT id, 1 - (embedding <=> %s) AS score\nFROM documents\nORDER BY embedding <=> %s\nLIMIT 5;",
+    },
+    {
+        "label": "supported",
+        "group": "s3-uploads",
+        "claim": "Added S3 file uploads using presigned URLs.",
+        "evidence": "import boto3\ns3 = boto3.client('s3')\n\ndef presigned_upload(key: str):\n    return s3.generate_presigned_url(\n        'put_object',\n        Params={'Bucket': BUCKET, 'Key': key},\n        ExpiresIn=900,\n    )",
+    },
+    {
+        "label": "supported",
+        "group": "redux-state",
+        "claim": "Managed React state with Redux Toolkit slices and async thunks.",
+        "evidence": "import { createSlice } from '@reduxjs/toolkit';\n\nconst cart = createSlice({\n  name: 'cart',\n  initialState: { items: [] },\n  reducers: {\n    add: (state, action) => { state.items.push(action.payload); },\n  },\n});\nexport const { add } = cart.actions;",
+    },
+    # --- partial additions ---
+    {
+        "label": "partial",
+        "group": "graphql-subscriptions",
+        "claim": "Built a GraphQL API with real-time subscriptions and response caching.",
+        "evidence": "@strawberry.type\nclass Query:\n    @strawberry.field\n    def user(self, id: int) -> User:\n        return db.get_user(id)\n\nschema = strawberry.Schema(query=Query)",
+    },
+    {
+        "label": "partial",
+        "group": "docker-ci",
+        "claim": "Set up a multi-stage Docker build with automated deployment in CI.",
+        "evidence": "FROM node:20 AS build\nWORKDIR /app\nCOPY . .\nRUN npm ci && npm run build\n\nFROM nginx:alpine\nCOPY --from=build /app/dist /usr/share/nginx/html",
+    },
+    {
+        "label": "partial",
+        "group": "redux-persist",
+        "claim": "Managed React state with Redux Toolkit and durable offline persistence.",
+        "evidence": "import { configureStore } from '@reduxjs/toolkit';\nimport cart from './cartSlice';\n\nexport const store = configureStore({ reducer: { cart } });",
+    },
+    {
+        "label": "partial",
+        "group": "s3-cdn",
+        "claim": "Added S3 uploads with CloudFront CDN distribution and signed URLs.",
+        "evidence": "import boto3\ns3 = boto3.client('s3')\n\ndef upload(file, key):\n    s3.put_object(Bucket=BUCKET, Key=key, Body=file.read())",
+    },
+    {
+        "label": "partial",
+        "group": "auth-mfa",
+        "claim": "Implemented OAuth2 login with JWT sessions and multi-factor authentication.",
+        "evidence": "from jose import jwt\n\ndef current_user(token: str):\n    payload = jwt.decode(token, SECRET, algorithms=['HS256'])\n    return payload['sub']",
+    },
+    {
+        "label": "partial",
+        "group": "testing-e2e",
+        "claim": "Added unit, integration, and end-to-end tests with a coverage gate.",
+        "evidence": "def test_add():\n    assert add(2, 3) == 5",
+    },
+    # --- insufficient additions (evidence does not address the claimed technology) ---
+    {
+        "label": "insufficient",
+        "group": "terraform",
+        "claim": "Provisioned cloud infrastructure with Terraform modules and remote state.",
+        "evidence": "def format_currency(amount: float) -> str:\n    return f'${amount:,.2f}'",
+    },
+    {
+        "label": "insufficient",
+        "group": "otel-metrics",
+        "claim": "Instrumented services with OpenTelemetry traces and metrics.",
+        "evidence": ".card {\n  border: 1px solid #ddd;\n  border-radius: 8px;\n  padding: 16px;\n}",
+    },
+    {
+        "label": "insufficient",
+        "group": "mlops-registry",
+        "claim": "Operationalised machine learning with a feature store and model registry.",
+        "evidence": "def slugify(text: str) -> str:\n    return '-'.join(text.lower().split())",
+    },
+    {
+        "label": "insufficient",
+        "group": "solidity",
+        "claim": "Built and tested Solidity smart contracts for token transfers.",
+        "evidence": "import pandas as pd\n\ndef clean(df):\n    return df.dropna().drop_duplicates()",
+    },
+    {
+        "label": "insufficient",
+        "group": "flutter",
+        "claim": "Built a cross-platform mobile app with Flutter.",
+        "evidence": "#!/usr/bin/env bash\nset -euo pipefail\ntar -czf backup.tgz /var/data\necho 'backup complete'",
+    },
+    {
+        "label": "insufficient",
+        "group": "adyen",
+        "claim": "Integrated Adyen payments with webhook reconciliation.",
+        "evidence": "import logging\nlogging.basicConfig(level=logging.INFO)\nlogger = logging.getLogger(__name__)",
+    },
+    # --- contradicted additions ---
+    {
+        "label": "contradicted",
+        "group": "graphql-off",
+        "claim": "Exposed a GraphQL API for clients.",
+        "evidence": "# GraphQL endpoint removed; REST only\n@app.get('/graphql')\ndef graphql_stub():\n    raise NotImplementedError('GraphQL support removed')",
+    },
+    {
+        "label": "contradicted",
+        "group": "mfa-off",
+        "claim": "Added multi-factor authentication to account login.",
+        "evidence": "# MFA not implemented; single-factor only\ndef verify(user, password):\n    return check_password(user, password)",
+    },
+    {
+        "label": "contradicted",
+        "group": "docker-off",
+        "claim": "Containerised the application with Docker.",
+        "evidence": "# Dockerfile removed; deploy runs on the host directly\ndef deploy():\n    return run_on_host()",
+    },
+    {
+        "label": "contradicted",
+        "group": "terraform-off",
+        "claim": "Provisioned infrastructure with Terraform.",
+        "evidence": "# Terraform modules deprecated; resources are provisioned manually\ndef provision():\n    pass  # manual setup",
+    },
+    {
+        "label": "contradicted",
+        "group": "websocket-off",
+        "claim": "Built real-time WebSocket updates for the dashboard.",
+        "evidence": "# WebSocket support removed; clients poll instead\ndef get_updates():\n    return poll_for_updates()",
+    },
+    {
+        "label": "contradicted",
+        "group": "s3-off",
+        "claim": "Added S3 uploads for user files.",
+        "evidence": "# S3 disabled: uploads not implemented\ndef upload(file):\n    raise NotImplementedError('S3 upload not implemented')",
+    },
 ]
 
 VERBS = [

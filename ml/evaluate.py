@@ -38,6 +38,24 @@ def dir_size(path: Path) -> int:
     return sum(item.stat().st_size for item in path.rglob("*") if item.is_file())
 
 
+def load_metadata(directory: Path) -> dict:
+    path = directory / "metadata.json"
+    if not path.exists():
+        return {}
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+
+
+def apply_class_bias(logits, bias) -> list[float]:
+    """Add the per-class calibration offsets recorded in ``metadata.json``."""
+    values = [float(x) for x in logits]
+    if isinstance(bias, list):
+        values = [value + float(bias[i]) for i, value in enumerate(values) if i < len(bias)]
+    return values
+
+
 def metric_block(y_true: list[int], y_pred: list[int]) -> dict:
     from sklearn.metrics import (
         accuracy_score,
@@ -150,9 +168,12 @@ def run_pretrained(base_model: str, test_rows: list[dict], seed: int, max_length
 
 
 def run_finetuned(checkpoint: Path, test_rows: list[dict], max_length: int) -> dict:
+    import numpy as np
     import torch
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
 
+    meta = load_metadata(checkpoint)
+    class_bias = meta.get("class_bias")
     before = rss_mb()
     tokenizer = AutoTokenizer.from_pretrained(str(checkpoint))
     model = AutoModelForSequenceClassification.from_pretrained(str(checkpoint))
@@ -164,8 +185,8 @@ def run_finetuned(checkpoint: Path, test_rows: list[dict], max_length: int) -> d
             row["claim"], row["evidence"], return_tensors="pt", truncation=True, max_length=max_length
         )
         with torch.no_grad():
-            logits = model(**inputs).logits
-        return int(torch.argmax(logits, dim=-1).item())
+            logits = model(**inputs).logits[0].tolist()
+        return int(np.argmax(apply_class_bias(logits, class_bias)))
 
     predictions, latency = measure(predict_one, test_rows)
     y_true = [row["label_id"] for row in test_rows]
@@ -174,6 +195,7 @@ def run_finetuned(checkpoint: Path, test_rows: list[dict], max_length: int) -> d
         "latency_ms": latency,
         "artifact_size_bytes": dir_size(checkpoint),
         "memory_delta_mb": None if before is None or after is None else round(after - before, 1),
+        "class_bias": class_bias,
     }
     del model
     gc.collect()
@@ -185,6 +207,8 @@ def run_onnx(onnx_dir: Path, test_rows: list[dict], max_length: int) -> dict:
     import onnxruntime as ort
     from tokenizers import Tokenizer
 
+    meta = load_metadata(onnx_dir)
+    class_bias = meta.get("class_bias")
     before = rss_mb()
     tokenizer = Tokenizer.from_file(str(onnx_dir / "tokenizer.json"))
     tokenizer.enable_truncation(max_length=max_length)
@@ -204,7 +228,7 @@ def run_onnx(onnx_dir: Path, test_rows: list[dict], max_length: int) -> dict:
         }
         feed = {key: value for key, value in feed.items() if key in input_names}
         logits = session.run(None, feed)[0][0]
-        return int(np.argmax(logits))
+        return int(np.argmax(apply_class_bias(logits, class_bias)))
 
     predictions, latency = measure(predict_one, test_rows)
     y_true = [row["label_id"] for row in test_rows]
@@ -213,6 +237,7 @@ def run_onnx(onnx_dir: Path, test_rows: list[dict], max_length: int) -> dict:
         "latency_ms": latency,
         "artifact_size_bytes": dir_size(onnx_dir),
         "memory_delta_mb": None if before is None or after is None else round(after - before, 1),
+        "class_bias": class_bias,
     }
     del session
     gc.collect()
@@ -252,6 +277,11 @@ def main() -> None:
     parser.add_argument("--base-model", default="cross-encoder/ms-marco-MiniLM-L-6-v2")
     parser.add_argument("--max-length", type=int, default=256)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument(
+        "--real-data",
+        default="ml/real_eval",
+        help="Optional directory with a consented real-world test.jsonl and dataset_card.json.",
+    )
     args = parser.parse_args()
 
     data_dir = Path(args.data)
@@ -302,6 +332,50 @@ def main() -> None:
     results["peak_rss_delta_mb"] = (
         None if peak_start is None or results["peak_rss_mb"] is None else round(results["peak_rss_mb"] - peak_start, 1)
     )
+
+    # Real-world rows live outside the synthetic split and are reported
+    # separately. No synthetic and real metrics are ever merged.
+    real_dir = Path(args.real_data)
+    real_results = None
+    if (real_dir / "test.jsonl").exists():
+        real_rows = load_jsonl(real_dir / "test.jsonl")
+        real_card_path = real_dir / "dataset_card.json"
+        real_card = (
+            json.loads(real_card_path.read_text(encoding="utf-8"))
+            if real_card_path.exists()
+            else {}
+        )
+        real_results = {
+            "status": "complete",
+            "generated_at": datetime.now(timezone.utc).isoformat(),
+            "dataset": {
+                "test_examples": len(real_rows),
+                "labels": LABELS,
+                "card": real_card,
+            },
+            "models": {
+                "finetuned_transformer": run_finetuned(checkpoint, real_rows, args.max_length),
+                "quantized_onnx": run_onnx(onnx_dir, real_rows, args.max_length),
+            },
+            "notes": [
+                "These rows are consented real-world examples, evaluated separately from the synthetic split.",
+                "Real and synthetic results are never merged or averaged together.",
+                "Small real sets produce wide confidence intervals; interpret per-class metrics cautiously.",
+            ],
+        }
+        (out / "real_evaluation.json").write_text(
+            json.dumps(real_results, indent=2), encoding="utf-8"
+        )
+        results["real_evaluation"] = {
+            "status": "complete",
+            "path": str(out / "real_evaluation.json"),
+            "test_examples": len(real_rows),
+        }
+    else:
+        results["real_evaluation"] = {
+            "status": "pending",
+            "reason": "No consented real-world rows found at ml/real_eval/test.jsonl.",
+        }
 
     try:
         import mlflow
