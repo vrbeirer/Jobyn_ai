@@ -5,7 +5,7 @@ Jobyn.ai V2 is a two-service system:
 1. A FastAPI analysis service that runs on CPU inside a Render free-tier web service.
 2. A static React frontend deployed to Vercel.
 
-There is no database, no authentication layer, and no background worker. An analysis is synchronous within the request, bounded by explicit limits, and cleaned up before the response finishes.
+There is no database and no background worker. GitHub OAuth provides a stateless, encrypted session; an analysis is synchronous within the request, bounded by explicit limits, and cleaned up before the response finishes.
 
 ---
 
@@ -17,7 +17,7 @@ There is no database, no authentication layer, and no background worker. An anal
 | Honest uncertainty | Four fixed labels plus explicit limitations; no proficiency score. |
 | Render free-tier fit | Single worker, CPU-only ONNX, no PyTorch/Transformers, bounded concurrency. |
 | Explainable labels | Local classifier decides labels; the LLM never does. |
-| Privacy by default | No accounts, no persistence, no resume storage, no repository execution. |
+| Privacy by default | GitHub OAuth only, no database, no persistence, no resume storage, no repository execution. |
 | Graceful degradation | Heuristic fallback when model artifacts are absent; deterministic explanations when OpenRouter is absent. |
 
 Explicit non-goals: candidate ranking, automated hiring decisions, real-time collaboration, multi-tenant accounts, and long-term result storage.
@@ -356,10 +356,11 @@ The frontend maps network failures to a “service may be waking up” message, 
 
 - Only public GitHub URLs are accepted; reserved GitHub paths are rejected.
 - Repository content is fetched as data and never executed.
-- Prompt-injection patterns are neutralised before optional LLM use.
+- Repository excerpts are passed to the optional LLM as delimited data; common prompt-injection markers are stripped from documentation and manifests.
 - File and byte limits bound memory and abuse.
 - No resume or repository content is persisted after the request.
-- No authentication is present; the service is intended as a stateless public demo/tool.
+- GitHub OAuth requests `read:user` and the API verifies push access to every submitted repository before analysis.
+- The GitHub access token is held inside a Fernet-encrypted, stateless session with a configurable TTL (30 days by default); logout removes the browser copy.
 - CORS origins are configurable; production should set `FRONTEND_ORIGINS` explicitly.
 - OpenRouter and GitHub tokens are backend-only.
 - `scripts/fetch_model.py` enforces HTTPS, an 80 MB cap, path-traversal protection, and artifact presence checks.
@@ -516,9 +517,9 @@ The UI avoids the common generated-interface defaults:
 
 Instead:
 
-- Cool paper `#EEF1EC`, deep pine ink `#12211C`, cobalt signal `#2547E8`.
+- Deep pine `#12211C`, warm paper `#F3EEE3`, lime signal `#D8F35B` (text-safe `#4F6B00`).
 - Verified green, caution amber, contradiction red, neutral insufficient.
-- Space Grotesk display, IBM Plex Sans body, IBM Plex Mono for evidence.
+- Space Grotesk display, Manrope body, JetBrains Mono for evidence.
 - Evidence receipt rows, source-first excerpts, and a provenance trail.
 - Panels only for primary interactive surfaces; structural lines elsewhere.
 - WCAG-checked text/background pairs and reduced-motion support.
@@ -531,5 +532,5 @@ Instead:
 2. Trained-model memory and latency are measured locally (INT8 RSS delta `90.9 MB`, mean latency `8.32 ms`) but not on the Render free tier.
 3. The synthetic dataset is not a substitute for a consented real-world evaluation.
 4. GitHub rate limits and private repositories are out of scope.
-5. No authentication, persistence, or audit log is implemented.
+5. No persistence or audit log is implemented; sessions are stateless and cannot be revoked server-side before expiry.
 6. The service is a portfolio evidence reader, not a hiring system.
