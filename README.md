@@ -58,11 +58,11 @@ No proficiency score. No "hire / reject" recommendation. No invented evidence.
 ## How it works
 
 ```mermaid
-flowchart LR
+flowchart TB
     R["Résumé<br/>PDF / TXT"] --> P["Extract claims<br/>deterministic rules"]
     G["Public GitHub repos"] --> F["Fetch + filter<br/>≤ 90 files / repo"]
-    F --> C["Chunk + TF-IDF index"]
     P --> M["Claim + evidence pair"]
+    F --> C["Chunk + TF-IDF index"]
     C --> M
     M --> K["INT8 MiniLM cross-encoder<br/>4 labels"]
     K --> S["Skill DNA<br/>implemented → inferred"]
