@@ -116,7 +116,7 @@ A compact evaluation of all four paths:
 
 ### Retrieval
 
-Production retrieval is deliberately dependency-free and small enough for a free-tier CPU instance:
+Production retrieval is deliberately dependency-free and small enough for a small CPU instance:
 
 - ~900-character chunks with two lines of overlap.
 - A curated stopword list and a tokeniser that normalises `_`, `-`, `/`, and `.`.
@@ -142,7 +142,7 @@ If the INT8 artifacts are missing, Jobyn runs a transparent TF-IDF + rule baseli
 
 | Layer | Stack |
 | --- | --- |
-| Frontend | React 19, TypeScript 5.6, Vite 5, Tailwind CSS 3.4, Framer Motion 12, Lenis, Radix Slot |
+| Frontend | React 19, TypeScript 5.6, Vite 6, Tailwind CSS 3.4, Framer Motion 12, Lenis, Radix Slot |
 | Typography | Space Grotesk (display), Manrope (UI/body), JetBrains Mono (evidence), self-hosted via `@fontsource-variable/*` |
 | Backend | FastAPI 0.121, Pydantic 2.11, Uvicorn, HTTPX, PyMuPDF, python-multipart |
 | ML runtime | ONNX Runtime (CPU), Hugging Face `tokenizers`, NumPy |
@@ -191,7 +191,7 @@ Then start the API:
 uvicorn app.main:app --reload --port 8000 --app-dir backend
 ```
 
-The API is at `http://localhost:8000`; interactive docs are at `/docs`.
+The API is at `http://localhost:8000`; interactive docs are at `/docs` locally (disabled on Render by default).
 
 ### Frontend
 
@@ -229,19 +229,25 @@ npm run build
 | --- | --- |
 | `OPENROUTER_API_KEY` | Optional; enables LLM-written explanations. Labels do not depend on it. |
 | `OPENROUTER_MODEL` | Default `google/gemma-4-31b-it:free`. |
-| `GITHUB_TOKEN` | Optional server token that raises the public GitHub API rate limit. |
+| `GITHUB_TOKEN` | Optional fine-grained, public-repo-read-only server token that raises the public GitHub API rate limit. |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | GitHub OAuth App credentials. |
 | `GITHUB_OAUTH_REDIRECT_URI` | OAuth callback URL. |
 | `GITHUB_OAUTH_SCOPES` | Default `read:user`. |
 | `SESSION_SECRET` | 32+ random characters used to encrypt sessions. Rotating it invalidates existing sessions. |
+| `SESSION_TTL_SECONDS` | Session lifetime; default `43200` (12 hours). |
 | `REQUIRE_GITHUB_AUTH` | `true` requires OAuth and verifies push access to submitted repos. |
-| `FRONTEND_ORIGINS` | Comma-separated allowed frontend origins. Set this explicitly in production. |
+| `ENABLE_API_DOCS` | `true` serves `/docs`; defaults to off when `RENDER` is set. |
+| `FRONTEND_ORIGINS` | Required in production. Comma-separated exact origins; there is no wildcard fallback. |
 | `MODEL_DIR` | Directory holding `model.onnx`, `tokenizer.json`, `labels.json`, `metadata.json`. |
 | `MODEL_ARTIFACT_URL` | Optional HTTPS zip downloaded during the Render build. |
+| `MODEL_ARTIFACT_SHA256` | Optional SHA-256 of the artifact zip; the build fails on a mismatch. |
 | `MAX_REPOS`, `MAX_REPO_FILES`, `MAX_FILE_BYTES`, `MAX_REPO_TOTAL_BYTES` | Ingestion limits. |
 | `MAX_RESUME_BYTES`, `MAX_REQUEST_BYTES` | Upload limits. |
 | `MAX_CLAIMS`, `MAX_SKILLS`, `MAX_EVIDENCE_CHUNKS` | Analysis caps. |
 | `MAX_CONCURRENT_ANALYSES` | In-process concurrency cap. |
+| `ANALYSIS_QUEUE_TIMEOUT` | Seconds a request may wait for a slot before a friendly `503`. |
+| `RATE_LIMIT_ENABLED`, `RATE_LIMIT_WINDOW_SECONDS` | In-process abuse limits; enabled by default. |
+| `RATE_LIMIT_ANALYSES`, `RATE_LIMIT_AUTH` | Requests per window for analysis and auth routes. |
 | `VITE_API_BASE_URL` | Frontend-only API base URL. |
 
 ## API
@@ -267,13 +273,14 @@ npm run build
 - Output directory: `dist`
 - Environment: `VITE_API_BASE_URL` pointing at the FastAPI service
 
-`frontend/vercel.json` rewrites SPA routes to `index.html` and sets `nosniff` and referrer-policy headers.
+`frontend/vercel.json` rewrites SPA routes to `index.html` and sets a strict Content-Security-Policy, HSTS, frame protection, permissions policy, `nosniff`, and a referrer policy.
 
 ### Backend on Render
 
 - `render.yaml` pins Python 3.11.9, one Uvicorn worker, and `/health` as the health check.
-- Add `OPENROUTER_API_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, and `FRONTEND_ORIGINS` as secret environment variables.
-- Set `MODEL_ARTIFACT_URL` to an HTTPS zip containing the classifier artifacts, or leave it empty to run the heuristic fallback.
+- Add `OPENROUTER_API_KEY`, `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `SESSION_SECRET`, and the exact `FRONTEND_ORIGINS` as secret environment variables.
+- API docs are disabled automatically on Render; set `ENABLE_API_DOCS=false` explicitly if you prefer.
+- Set `MODEL_ARTIFACT_URL` to an HTTPS zip containing the classifier artifacts, or leave it empty to run the heuristic fallback. Set `MODEL_ARTIFACT_SHA256` to pin the exact archive.
 - GitHub OAuth callback URL: `https://<your-api-host>/auth/github/callback`.
 
 ## Privacy and security
@@ -281,10 +288,12 @@ npm run build
 - **Read-only GitHub.** OAuth requests `read:user`; Jobyn never writes to a repository.
 - **Public code only.** Repository content is fetched from public URLs; private code is not part of the product.
 - **Nothing stored.** Résumé files and repository text are processed for the request and the temporary workspace is deleted afterwards. There is no database and no analytics.
-- **Data, not instructions.** Repository content is never executed. Excerpts are passed as delimited data; common prompt-injection markers are stripped from documentation and manifests, and the LLM cannot set a label.
+- **Data, not instructions.** Repository content is never executed. Every claim and excerpt sent to the optional LLM is sanitised and passed as delimited data, and the LLM cannot set a label.
 - **Secrets stay server-side.** OpenRouter and GitHub tokens never reach the browser; only `VITE_API_BASE_URL` is public.
-- **Encrypted sessions.** The GitHub access token lives inside a Fernet-encrypted, stateless session with a default 30-day TTL.
-- **Bounded work.** Upload size, repository count, file count, total bytes, claim count, and concurrency are capped.
+- **Encrypted sessions.** The GitHub access token lives inside a Fernet-encrypted, stateless session with a 12-hour TTL. The browser also stores the expiry and drops expired tokens; logout clears the local copy.
+- **Abuse limits.** `/api/analyze` is rate-limited per token (or IP when signed out), and requests wait at most `ANALYSIS_QUEUE_TIMEOUT` for a slot. Excess load returns a friendly `503` instead of queueing forever.
+- **Exact CORS and browser hardening.** There is no wildcard origin. The API sets `nosniff`, frame denial, a strict CSP on JSON responses, and HSTS behind HTTPS; Vercel sets a CSP, HSTS, frame protection, and permissions policy for the frontend.
+- **Bounded work.** Upload size, PDF page count, repository count, file count, total bytes, claim count, and concurrency are capped.
 - **Evidence over inference.** An LLM never decides whether a claim is supported; that decision is local, deterministic, and reproducible.
 
 See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full request lifecycle, module responsibilities, and failure modes.

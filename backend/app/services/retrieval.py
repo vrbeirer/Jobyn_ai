@@ -1,7 +1,7 @@
 """Dependency-free TF-IDF retrieval over repository evidence chunks.
 
 Production deliberately avoids importing scikit-learn or sentence-transformers
-so the Render free tier stays well inside its memory budget. The same tokeniser
+so a small Render instance stays well inside its memory budget. The same tokeniser
 and scoring are used by the offline evaluation baseline for comparability.
 """
 

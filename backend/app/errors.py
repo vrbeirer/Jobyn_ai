@@ -31,6 +31,15 @@ class RateLimitError(JobynError):
     status_code = 429
     code = "rate_limited"
 
+    def __init__(self, message: str, retry_after: int = 60):
+        super().__init__(message)
+        self.retry_after = max(1, int(retry_after))
+
+
+class ServiceBusyError(JobynError):
+    status_code = 503
+    code = "service_unavailable"
+
 
 class LLMError(JobynError):
     status_code = 502

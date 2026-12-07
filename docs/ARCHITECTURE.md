@@ -2,7 +2,7 @@
 
 Jobyn.ai V2 is a two-service system:
 
-1. A FastAPI analysis service that runs on CPU inside a Render free-tier web service.
+1. A FastAPI analysis service that runs on CPU inside a Render web service.
 2. A static React frontend deployed to Vercel.
 
 There is no database and no background worker. GitHub OAuth provides a stateless, encrypted session; an analysis is synchronous within the request, bounded by explicit limits, and cleaned up before the response finishes.
@@ -15,7 +15,7 @@ There is no database and no background worker. GitHub OAuth provides a stateless
 | --- | --- |
 | Evidence over adjectives | Every claim carries a source excerpt, file, line, and basis. |
 | Honest uncertainty | Four fixed labels plus explicit limitations; no proficiency score. |
-| Render free-tier fit | Single worker, CPU-only ONNX, no PyTorch/Transformers, bounded concurrency. |
+| Render fit | Single worker, CPU-only ONNX, no PyTorch/Transformers, bounded concurrency. |
 | Explainable labels | Local classifier decides labels; the LLM never does. |
 | Privacy by default | GitHub OAuth only, no database, no persistence, no resume storage, no repository execution. |
 | Graceful degradation | Heuristic fallback when model artifacts are absent; deterministic explanations when OpenRouter is absent. |
@@ -345,10 +345,11 @@ The client retries 429 and 5xx responses with bounded backoff. A 4xx other than 
 | PDF has no extractable text | `ResumeParseError` asking for a text-based export. |
 | Request too large | `413 request_too_large` before body processing. |
 | Too many repos | `422 validation_error` / `ValidationError`. |
-| Concurrent load | In-process semaphore caps analyses at 2 by default. |
+| Concurrent load | In-process semaphore caps analyses at 2 by default; queued requests time out with a friendly `503`. |
+| Abuse | Per-token (or per-IP) sliding-window limits return `429` with `Retry-After`. |
 | Temp workspace | Always removed by context manager, including on error. |
 
-The frontend maps network failures to a “service may be waking up” message, which is appropriate for a free-tier Render instance.
+The frontend maps network failures, timeouts, and `502`/`503`/`504` responses to “Server busy, please try again in a moment.” It never exposes hosting or cold-start details.
 
 ---
 
@@ -356,14 +357,17 @@ The frontend maps network failures to a “service may be waking up” message, 
 
 - Only public GitHub URLs are accepted; reserved GitHub paths are rejected.
 - Repository content is fetched as data and never executed.
-- Repository excerpts are passed to the optional LLM as delimited data; common prompt-injection markers are stripped from documentation and manifests.
-- File and byte limits bound memory and abuse.
+- Every claim and excerpt passed to the optional LLM is sanitised and delimited as data; common prompt-injection markers are removed.
+- File, byte, PDF-page, and total-work limits bound memory and abuse.
 - No resume or repository content is persisted after the request.
 - GitHub OAuth requests `read:user` and the API verifies push access to every submitted repository before analysis.
-- The GitHub access token is held inside a Fernet-encrypted, stateless session with a configurable TTL (30 days by default); logout removes the browser copy.
-- CORS origins are configurable; production should set `FRONTEND_ORIGINS` explicitly.
+- The GitHub access token is held inside a Fernet-encrypted, stateless session with a configurable TTL (12 hours by default); the browser also stores the expiry, and logout removes the local copy.
+- CORS has no wildcard default: production must set exact `FRONTEND_ORIGINS`.
+- `/api/analyze` and auth routes use in-process sliding-window rate limits; excess load returns `429` or `503` without leaking infrastructure details.
+- API docs are disabled by default when `RENDER` is present; `/api/meta` does not expose server paths.
+- API responses set `nosniff`, frame denial, `no-referrer`, permissions policy, a strict CSP, and HSTS behind HTTPS. Vercel applies the same class of headers to the frontend.
 - OpenRouter and GitHub tokens are backend-only.
-- `scripts/fetch_model.py` enforces HTTPS, an 80 MB cap, path-traversal protection, and artifact presence checks.
+- `scripts/fetch_model.py` enforces HTTPS, size and member caps, path-traversal protection, an optional SHA-256 pin, and artifact presence checks.
 
 ---
 
@@ -375,7 +379,7 @@ flowchart LR
         FE[Static React build]
     end
 
-    subgraph Render Free
+    subgraph Render
         API[Uvicorn / FastAPI / 1 worker]
         MODEL[(ONNX artifacts or heuristic)]
         TMP[(Ephemeral request workspace)]
@@ -397,7 +401,7 @@ flowchart LR
 
 - `render.yaml` pins Python 3.11.9.
 - Build installs `backend/requirements.txt` and optionally downloads model artifacts.
-- Start command uses `--workers 1` to respect the free-tier memory budget.
+- Start command uses `--workers 1` to respect the memory budget.
 - Health check is `/health`.
 - `MAX_CONCURRENT_ANALYSES` bounds concurrent work inside the single process.
 
@@ -405,14 +409,14 @@ flowchart LR
 
 - Root directory `frontend`.
 - `npm run build` emits `dist/`.
-- `vercel.json` rewrites all routes to `index.html` and adds `nosniff` and referrer-policy headers.
+- `vercel.json` rewrites all routes to `index.html` and adds a strict CSP, HSTS, frame protection, permissions policy, `nosniff`, and a referrer policy.
 - `VITE_API_BASE_URL` points at the Render service.
 
 ---
 
 ## Performance and memory
 
-The design target is a peak well below 400 MB on the Render free tier.
+The design target is a peak well below 400 MB on Render.
 
 Measured locally on Windows with the installed INT8 classifier:
 
@@ -529,7 +533,7 @@ Instead:
 ## Known gaps
 
 1. The INT8 classifier is trained and evaluated, but `insufficient` recall is `0.0`; it collapses insufficient evidence into `partial`, and the demo sample mislabels streaming/reranker.
-2. Trained-model memory and latency are measured locally (INT8 RSS delta `90.9 MB`, mean latency `8.32 ms`) but not on the Render free tier.
+2. Trained-model memory and latency are measured locally (INT8 RSS delta `90.9 MB`, mean latency `8.32 ms`) but not on Render.
 3. The synthetic dataset is not a substitute for a consented real-world evaluation.
 4. GitHub rate limits and private repositories are out of scope.
 5. No persistence or audit log is implemented; sessions are stateless and cannot be revoked server-side before expiry.

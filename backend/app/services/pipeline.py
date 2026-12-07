@@ -21,7 +21,7 @@ from ..schemas import (
 )
 from .classifier import classifier
 from .evidence import chunk_files, detect_patterns
-from .github import RepoBundle, RepoFile, _classify_file
+from .github import RepoBundle, RepoFile, _classify_file, sanitise_text
 from .llm import llm_client
 from .resume import detect_sections, extract_claims
 from .retrieval import TfidfIndex
@@ -144,9 +144,9 @@ async def _run(
         items = [
             {
                 "id": i,
-                "claim": item.claim,
+                "claim": sanitise_text(item.claim, limit=1000),
                 "evidence": [
-                    {"path": ref.path, "excerpt": ref.snippet[:700]}
+                    {"path": ref.path, "excerpt": sanitise_text(ref.snippet, limit=700)}
                     for ref in item.evidence[:2]
                 ],
             }

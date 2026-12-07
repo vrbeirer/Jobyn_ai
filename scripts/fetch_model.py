@@ -7,6 +7,8 @@ with the heuristic baseline, so builds never fail because of this step.
 
 from __future__ import annotations
 
+import hashlib
+import hmac
 import io
 import os
 import sys
@@ -15,6 +17,8 @@ import zipfile
 from pathlib import Path
 
 MAX_BYTES = 80_000_000
+MAX_UNCOMPRESSED_BYTES = 200_000_000
+MAX_MEMBERS = 40
 
 
 def main() -> None:
@@ -33,9 +37,25 @@ def main() -> None:
     if len(data) > MAX_BYTES:
         sys.exit("Model artifact exceeds the 80 MB build limit.")
 
+    expected = os.getenv("MODEL_ARTIFACT_SHA256", "").strip().lower()
+    if expected:
+        actual = hashlib.sha256(data).hexdigest()
+        if not hmac.compare_digest(actual, expected):
+            sys.exit(
+                "Model artifact checksum mismatch. "
+                "Set MODEL_ARTIFACT_SHA256 to the SHA-256 of the exact zip."
+            )
+
     root = dest.resolve()
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        for member in archive.namelist():
+        members = archive.infolist()
+        if len(members) > MAX_MEMBERS:
+            sys.exit(f"Model archive contains too many files ({MAX_MEMBERS} maximum).")
+        total = sum(info.file_size for info in members if not info.is_dir())
+        if total > MAX_UNCOMPRESSED_BYTES:
+            sys.exit("Model archive expands beyond the 200 MB build limit.")
+        for info in members:
+            member = info.filename
             target = (root / member).resolve()
             if root not in target.parents and target != root:
                 continue

@@ -13,6 +13,7 @@ import fitz  # PyMuPDF
 from ..errors import ResumeParseError
 
 MAX_RESUME_CHARS = 60_000
+MAX_PDF_PAGES = 30
 
 SECTION_HEADERS = {
     "summary": ["summary", "profile", "objective", "about"],
@@ -57,6 +58,10 @@ def extract_text_from_bytes(data: bytes, filename: str) -> str:
             with fitz.open(stream=data, filetype="pdf") as doc:
                 if doc.page_count == 0:
                     raise ResumeParseError("The PDF contains no pages.")
+                if doc.page_count > MAX_PDF_PAGES:
+                    raise ResumeParseError(
+                        f"PDF has too many pages ({MAX_PDF_PAGES} maximum). Upload a shorter résumé."
+                    )
                 text = "\n".join(page.get_text("text") for page in doc)
         except ResumeParseError:
             raise

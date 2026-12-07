@@ -23,6 +23,11 @@ interface WorkspacePageProps {
   onLogout: () => void;
   onStartOwn: () => void;
   onHome: () => void;
+  overlayOpen: boolean;
+  overlayError: string | null;
+  canRetryAnalysis: boolean;
+  onDismissAnalysis: () => void;
+  onRetryAnalysis: () => void;
 }
 
 export default function WorkspacePage({
@@ -41,6 +46,11 @@ export default function WorkspacePage({
   onLogout,
   onStartOwn,
   onHome,
+  overlayOpen,
+  overlayError,
+  canRetryAnalysis,
+  onDismissAnalysis,
+  onRetryAnalysis,
 }: WorkspacePageProps) {
   const sample = result?.is_sample ? result : null;
 
@@ -170,8 +180,6 @@ export default function WorkspacePage({
               onDisconnect={onLogout}
             />
 
-            {loading ? <Processing stage={stage} /> : null}
-
             {result && !loading ? (
               <div id="report" className="scroll-mt-24">
                 <Results result={result} />
@@ -220,6 +228,16 @@ export default function WorkspacePage({
           </div>
         </footer>
       </main>
+
+      <Processing
+        open={overlayOpen}
+        loading={loading}
+        stage={stage}
+        error={overlayError}
+        canRetry={canRetryAnalysis}
+        onDismiss={onDismissAnalysis}
+        onRetry={onRetryAnalysis}
+      />
     </div>
   );
 }

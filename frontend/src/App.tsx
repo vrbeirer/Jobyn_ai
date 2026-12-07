@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useReducedMotion } from "framer-motion";
 import SitePage from "./components/site/SitePage";
 import WorkspacePage from "./components/workspace/WorkspacePage";
@@ -16,6 +16,13 @@ import type { AnalysisResult, GitHubUser } from "./lib/types";
 
 type Transition = { target: string; sample: boolean };
 
+const MIN_ANALYSIS_MS = 9_000;
+const COMPLETE_HOLD_MS = 400;
+
+function wait(ms: number): Promise<void> {
+  return new Promise((resolve) => window.setTimeout(resolve, ms));
+}
+
 export default function App() {
   const reduce = useReducedMotion();
   const [route, setRoute] = useState<Route>(getRoute);
@@ -30,6 +37,19 @@ export default function App() {
   const [oauthEnabled, setOauthEnabled] = useState(true);
   const [authError, setAuthError] = useState<string | null>(null);
   const [transition, setTransition] = useState<Transition | null>(null);
+  const [overlayOpen, setOverlayOpen] = useState(false);
+  const [overlayError, setOverlayError] = useState<string | null>(null);
+  const [lastRequest, setLastRequest] = useState<{ file: File; repos: string[] } | null>(null);
+  const scrollOnReveal = useRef(false);
+
+  useEffect(() => {
+    if (!scrollOnReveal.current || !result || loading || overlayOpen) return;
+    scrollOnReveal.current = false;
+    document.getElementById("report")?.scrollIntoView({
+      behavior: reduce ? "auto" : "smooth",
+      block: "start",
+    });
+  }, [result, loading, overlayOpen, reduce]);
 
   useEffect(() => {
     const onPop = () => {
@@ -58,8 +78,8 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    const { token, error: redirectError } = consumeAuthFragment();
-    if (token) setSessionToken(token);
+    const { token, expiresAt, error: redirectError } = consumeAuthFragment();
+    if (token) setSessionToken(token, expiresAt);
     if (redirectError) setAuthError(redirectError);
 
     const existing = token ?? getSessionToken();
@@ -117,42 +137,69 @@ export default function App() {
     void logout().catch(() => undefined);
   }
 
-  function scrollToResults() {
-    window.setTimeout(() => {
-      document.getElementById("report")?.scrollIntoView({
-        behavior: reduce ? "auto" : "smooth",
-        block: "start",
-      });
-    }, 120);
-  }
-
   async function handleAnalyze(file: File, repos: string[]) {
     if (authRequired && !user) {
       setError("Connect GitHub so jobyn.ai can verify that you own the repositories you submit.");
       return;
     }
     setError(null);
+    setAuthError(null);
+    setOverlayError(null);
+    setLastRequest({ file, repos });
+    setOverlayOpen(true);
     setLoading(true);
     setStage(0);
+    const startedAt = Date.now();
+    let succeeded = false;
     const timer = window.setInterval(() => {
       setStage((current) => Math.min(current + 1, 3));
-    }, 1700);
+    }, 2100);
     try {
       const data = await analyze(file, repos);
+      const remaining = MIN_ANALYSIS_MS - (Date.now() - startedAt);
+      if (remaining > 0) await wait(remaining);
+      setStage(4);
+      if (!reduce) await wait(COMPLETE_HOLD_MS);
       setResult(data);
-      scrollToResults();
+      setOverlayOpen(false);
+      scrollOnReveal.current = true;
+      succeeded = true;
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
         clearSessionToken();
         setUser(null);
         setAuthError("Your GitHub connection expired. Reconnect GitHub to continue.");
       }
-      setError(err instanceof ApiError ? err.message : "Something went wrong while analysing.");
+      const message =
+        err instanceof ApiError ? err.message : "Server busy, please try again in a moment.";
+      setError(message);
+      setOverlayError(message);
     } finally {
       window.clearInterval(timer);
       setLoading(false);
       setStage(0);
+      if (succeeded) {
+        // Fallback for when the reveal effect has already run.
+        window.setTimeout(() => {
+          if (!scrollOnReveal.current) return;
+          scrollOnReveal.current = false;
+          document.getElementById("report")?.scrollIntoView({
+            behavior: reduce ? "auto" : "smooth",
+            block: "start",
+          });
+        }, 600);
+      }
     }
+  }
+
+  const dismissOverlay = useCallback(() => {
+    setOverlayOpen(false);
+    setOverlayError(null);
+  }, []);
+
+  function retryAnalysis() {
+    if (!lastRequest) return;
+    void handleAnalyze(lastRequest.file, lastRequest.repos);
   }
 
   async function loadSample() {
@@ -172,6 +219,8 @@ export default function App() {
   function startOwnCheck() {
     setResult(null);
     setError(null);
+    setOverlayOpen(false);
+    setOverlayError(null);
     navigate("/app");
   }
 
@@ -228,6 +277,11 @@ export default function App() {
           onLogout={handleLogout}
           onStartOwn={startOwnCheck}
           onHome={() => navigate("/")}
+          overlayOpen={overlayOpen}
+          overlayError={overlayError}
+          canRetryAnalysis={!!lastRequest}
+          onDismissAnalysis={dismissOverlay}
+          onRetryAnalysis={retryAnalysis}
         />
       )}
       <TransitionOverlay show={!!transition} />

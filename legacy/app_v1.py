@@ -9,16 +9,11 @@
 # - Minor robustness & logging improvements
 from dotenv import load_dotenv
 import os
+import secrets
 
 # Load .env file explicitly from project directory
 env_path = os.path.join(os.path.dirname(__file__), '.env')
-print(f"🔍 Loading .env from: {env_path}")
-print(f"🔍 .env exists: {os.path.exists(env_path)}")
 load_dotenv(env_path)
-
-# Verify API key is loaded
-api_key = os.getenv('OPENAI_API_KEY')
-print(f"✅ API Key loaded: {api_key[:20] if api_key else 'NOT FOUND'}...")
 
 
 from flask import Flask, request, jsonify, send_from_directory, render_template_string, session
@@ -50,7 +45,7 @@ logger = logging.getLogger(__name__)
 # ==================== DATABASE CONFIGURATION ====================
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///nexus_ats.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
-app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'your-secret-key-change-in-production-12345')
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY') or secrets.token_hex(32)
 db = SQLAlchemy(app)
 
 # ==================== DATABASE MODELS ====================
@@ -196,7 +191,7 @@ if not api_key:
     raise ValueError("OPENAI_API_KEY environment variable is required")
 
 client = OpenAI(api_key=api_key)
-logger.info(f"✅ OpenAI client initialized with API key: {api_key[:20]}...")
+logger.info("✅ OpenAI client initialized.")
 
 # Test the API immediately
 try:
@@ -1598,4 +1593,4 @@ if __name__ == "__main__":
     logger.info("="*60)
     logger.info("🚀 Jobyn AI - Production Ready with User Auth (Updated)")
     logger.info("="*60)
-    app.run(debug=True, host="127.0.0.1", port=5000)
+    app.run(debug=False, host="127.0.0.1", port=5000)

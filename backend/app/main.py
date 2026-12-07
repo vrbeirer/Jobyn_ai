@@ -7,46 +7,41 @@ import logging
 import re
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, File, Form, Request, UploadFile
+from fastapi import Depends, FastAPI, File, Form, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from . import __version__
 from .config import settings
-from .errors import AuthError, JobynError, RepositoryError, ValidationError
+from .errors import (
+    AuthError,
+    JobynError,
+    RepositoryError,
+    ServiceBusyError,
+    ValidationError,
+)
 from .schemas import AnalysisResult, ErrorResponse, HealthResponse
 from .services import auth
 from .services.classifier import classifier
 from .services.github import fetch_repositories
 from .services.llm import llm_client
 from .services.pipeline import analyse, sample_analysis
+from .services.ratelimit import enforce_analysis_limit, enforce_auth_limit
 from .services.resume import extract_text_from_bytes
 
 logging.basicConfig(level=settings.log_level, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 logger = logging.getLogger("jobyn.api")
 
 
-def _memory_mb() -> float | None:
-    try:
-        import psutil
-
-        return round(psutil.Process().memory_info().rss / 1_048_576, 1)
-    except Exception:
-        pass
-    try:
-        import resource
-
-        usage = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
-        return round(usage / 1024, 1)
-    except Exception:
-        return None
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     classifier.load()
     app.state.semaphore = asyncio.Semaphore(settings.max_concurrent_analyses)
+    if not settings.frontend_origins:
+        logger.warning(
+            "FRONTEND_ORIGINS is empty; cross-origin browser requests will be rejected."
+        )
     yield
     await llm_client.close()
 
@@ -55,6 +50,9 @@ app = FastAPI(
     title="Jobyn.ai V2",
     description="Evidence-based technical skill intelligence.",
     version=__version__,
+    docs_url="/docs" if settings.api_docs_enabled else None,
+    redoc_url="/redoc" if settings.api_docs_enabled else None,
+    openapi_url="/openapi.json" if settings.api_docs_enabled else None,
     lifespan=lifespan,
 )
 
@@ -78,13 +76,49 @@ async def limit_request_size(request: Request, call_next):
     return await call_next(request)
 
 
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    path = request.url.path
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "no-referrer")
+    response.headers.setdefault(
+        "Permissions-Policy", "camera=(), microphone=(), geolocation=()"
+    )
+
+    docs_path = settings.api_docs_enabled and path.startswith(
+        ("/docs", "/redoc", "/openapi.json")
+    )
+    if not docs_path:
+        response.headers.setdefault(
+            "Content-Security-Policy",
+            "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+        )
+
+    if path.startswith(("/api/", "/auth/")):
+        response.headers.setdefault("Cache-Control", "no-store")
+
+    scheme = request.headers.get("x-forwarded-proto", request.url.scheme)
+    if scheme == "https":
+        response.headers.setdefault(
+            "Strict-Transport-Security", "max-age=31536000; includeSubDomains"
+        )
+    return response
+
+
 @app.exception_handler(JobynError)
 async def jobyn_error_handler(_: Request, exc: JobynError):
-    headers = {"WWW-Authenticate": "Bearer"} if exc.status_code == 401 else None
+    headers: dict[str, str] = {}
+    if exc.status_code == 401:
+        headers["WWW-Authenticate"] = "Bearer"
+    retry_after = getattr(exc, "retry_after", None)
+    if retry_after:
+        headers["Retry-After"] = str(retry_after)
     return JSONResponse(
         status_code=exc.status_code,
         content={"detail": exc.message, "code": exc.code},
-        headers=headers,
+        headers=headers or None,
     )
 
 
@@ -104,8 +138,12 @@ def _bearer_token(request: Request) -> str:
     return token.strip()
 
 
-@app.get("/api/auth/github/start", include_in_schema=False)
-@app.get("/auth/github/start")
+@app.get(
+    "/api/auth/github/start",
+    include_in_schema=False,
+    dependencies=[Depends(enforce_auth_limit)],
+)
+@app.get("/auth/github/start", dependencies=[Depends(enforce_auth_limit)])
 async def github_start(return_to: str = ""):
     target = auth.normalise_return_to(return_to)
     state = auth.create_state(target)
@@ -152,9 +190,12 @@ async def github_callback(
         )
     try:
         token, _user = await auth.complete_login(code)
+        expires_at = auth.session_expires_at(token)
     except JobynError as exc:
         return auth.clear_oauth_cookie(auth.redirect_with(return_to, error=exc.message))
-    return auth.clear_oauth_cookie(auth.redirect_with(return_to, token=token))
+    return auth.clear_oauth_cookie(
+        auth.redirect_with(return_to, token=token, expires_at=expires_at)
+    )
 
 
 @app.get("/api/auth/me")
@@ -163,7 +204,7 @@ async def auth_me(request: Request) -> dict:
     return auth.public_user(session)
 
 
-@app.get("/api/auth/repos")
+@app.get("/api/auth/repos", dependencies=[Depends(enforce_auth_limit)])
 async def auth_repos(request: Request) -> dict:
     session = auth.read_session(_bearer_token(request))
     repositories = await auth.list_repositories(str(session["access_token"]))
@@ -183,9 +224,7 @@ async def health() -> HealthResponse:
         version=__version__,
         classifier_available=classifier.available,
         llm_configured=llm_client.enabled,
-        llm_model=settings.openrouter_model if llm_client.enabled else None,
         retrieval="tfidf-cosine",
-        memory_mb=_memory_mb(),
         training_status=classifier.status,
     )
 
@@ -209,7 +248,12 @@ async def sample() -> AnalysisResult:
     return await sample_analysis()
 
 
-@app.post("/api/analyze", response_model=AnalysisResult, responses={400: {"model": ErrorResponse}})
+@app.post(
+    "/api/analyze",
+    response_model=AnalysisResult,
+    responses={400: {"model": ErrorResponse}},
+    dependencies=[Depends(enforce_analysis_limit)],
+)
 async def analyze(
     request: Request,
     resume: UploadFile = File(...),
@@ -232,7 +276,14 @@ async def analyze(
     resume_text = extract_text_from_bytes(data, resume.filename or "resume")
 
     semaphore: asyncio.Semaphore = request.app.state.semaphore
-    async with semaphore:
+    try:
+        await asyncio.wait_for(
+            semaphore.acquire(), timeout=settings.analysis_queue_timeout
+        )
+    except asyncio.TimeoutError as exc:
+        raise ServiceBusyError("Server busy, please try again in a moment.") from exc
+
+    try:
         bundles, warnings = await fetch_repositories(urls)
         if not bundles:
             raise RepositoryError(
@@ -246,6 +297,8 @@ async def analyze(
             sum(len(b.files) for b in bundles),
         )
         return await analyse(resume_text, resume.filename or "resume", bundles, warnings)
+    finally:
+        semaphore.release()
 
 
 @app.get("/")
@@ -253,7 +306,7 @@ async def root() -> dict:
     return {
         "name": "Jobyn.ai V2",
         "version": __version__,
-        "docs": "/docs",
+        "docs": "/docs" if settings.api_docs_enabled else None,
         "health": "/health",
         "sample": "/api/sample",
     }

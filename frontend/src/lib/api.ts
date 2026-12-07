@@ -3,6 +3,9 @@ import { API_BASE } from "./config";
 import { authHeaders } from "./session";
 
 const BASE = API_BASE;
+const REQUEST_TIMEOUT_MS = 90_000;
+
+export const SERVICE_BUSY_MESSAGE = "Server busy, please try again in a moment.";
 
 export class ApiError extends Error {
   code: string;
@@ -20,17 +23,25 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   for (const [name, value] of Object.entries(authHeaders())) {
     headers.set(name, value);
   }
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   let response: Response;
   try {
-    response = await fetch(`${BASE}${path}`, { ...init, headers });
+    response = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers,
+      signal: controller.signal,
+    });
   } catch {
-    throw new ApiError(
-      "Could not reach the analysis service. It may be waking up — try again in a moment.",
-      "network_error",
-    );
+    throw new ApiError(SERVICE_BUSY_MESSAGE, "service_unavailable");
+  } finally {
+    window.clearTimeout(timer);
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
+    if (response.status === 502 || response.status === 503 || response.status === 504) {
+      throw new ApiError(SERVICE_BUSY_MESSAGE, "service_unavailable", response.status);
+    }
     throw new ApiError(
       (data as { detail?: string }).detail ?? "The analysis service returned an error.",
       (data as { code?: string }).code ?? "error",

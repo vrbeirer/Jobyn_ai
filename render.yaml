@@ -34,7 +34,9 @@ services:
       - key: SESSION_SECRET
         sync: false
       - key: SESSION_TTL_SECONDS
-        value: "2592000"
+        value: "43200"
+      - key: ENABLE_API_DOCS
+        value: "false"
       - key: REQUIRE_GITHUB_AUTH
         value: "true"
       - key: FRONTEND_ORIGINS
@@ -43,5 +45,17 @@ services:
         sync: false
       - key: MAX_CONCURRENT_ANALYSES
         value: "2"
+      - key: ANALYSIS_QUEUE_TIMEOUT
+        value: "45"
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: RATE_LIMIT_ANALYSES
+        value: "4"
+      - key: RATE_LIMIT_AUTH
+        value: "20"
+      - key: MODEL_ARTIFACT_SHA256
+        sync: false
       - key: LOG_LEVEL
         value: INFO

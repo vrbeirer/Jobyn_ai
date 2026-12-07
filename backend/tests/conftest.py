@@ -13,4 +13,5 @@ os.environ["GITHUB_CLIENT_SECRET"] = "test-secret"
 os.environ["GITHUB_OAUTH_REDIRECT_URI"] = "http://localhost:8000/auth/github/callback"
 os.environ["SESSION_SECRET"] = "test-session-secret"
 os.environ["REQUIRE_GITHUB_AUTH"] = "false"
+os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ.setdefault("FRONTEND_ORIGINS", "http://localhost:5173")

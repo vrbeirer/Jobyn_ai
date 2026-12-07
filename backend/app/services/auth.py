@@ -144,12 +144,20 @@ def clear_oauth_cookie(response):
     return response
 
 
-def redirect_with(return_to: str, *, token: str | None = None, error: str | None = None):
+def redirect_with(
+    return_to: str,
+    *,
+    token: str | None = None,
+    expires_at: int | None = None,
+    error: str | None = None,
+):
     from fastapi.responses import RedirectResponse
 
     fragment: dict[str, str] = {}
     if token:
         fragment["jobyn_auth"] = token
+    if token and expires_at:
+        fragment["jobyn_auth_exp"] = str(expires_at)
     if error:
         fragment["jobyn_auth_error"] = error[:500]
     target = return_to.rstrip("#")
@@ -180,7 +188,13 @@ def read_session(token: str | None) -> dict[str, Any]:
         raise AuthError("Your GitHub connection expired. Reconnect GitHub and try again.") from exc
     if not payload.get("login") or not payload.get("access_token"):
         raise AuthError("Your GitHub connection is incomplete. Reconnect GitHub.")
+    if int(payload.get("exp") or 0) <= time.time():
+        raise AuthError("Your GitHub connection expired. Reconnect GitHub and try again.")
     return payload
+
+
+def session_expires_at(token: str) -> int:
+    return int(read_session(token).get("exp") or 0)
 
 
 def public_user(session: dict[str, Any]) -> dict[str, Any]:
