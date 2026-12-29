@@ -313,4 +313,4 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for the full request lifecycl
 
 ---
 
-Built by [Pranav](https://pranavp-portfolio.vercel.app/) · [LinkedIn](https://www.linkedin.com/in/patil04) · [pranavp4.work@gmail.com](mailto:pranavp4.work@gmail.com)
+Built by [Pranav](https://pranav4.me/) · [LinkedIn](https://www.linkedin.com/in/patil04) · [pranavp4.work@gmail.com](mailto:pranavp4.work@gmail.com)

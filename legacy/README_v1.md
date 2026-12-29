@@ -11,3 +11,7 @@ pinned: false
 # Jobyn.ai - Resume AI Ranking System
 
 AI-powered resume ranking and analysis using OpenAI and FAISS vector search with Gradio UI.
+
+---
+
+[Pranav Patil’s portfolio](https://pranav4.me/)

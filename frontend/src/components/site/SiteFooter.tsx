@@ -94,7 +94,7 @@ export default function SiteFooter({
               </li>
               <li>
                 <a
-                  href="https://pranavp-portfolio.vercel.app/"
+                  href="https://pranav4.me/"
                   target="_blank"
                   rel="noreferrer noopener"
                   className="inline-flex items-center gap-2 text-[15px] text-paper/65 transition-colors hover:text-paper"

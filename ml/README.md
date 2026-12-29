@@ -85,3 +85,7 @@ backend/models/claim_classifier/
 If they are absent, the API reports `classifier_training: "pending"` and uses a
 transparent TF-IDF heuristic baseline. It never labels heuristic output as the
 fine-tuned model.
+
+---
+
+[Pranav Patil’s portfolio](https://pranav4.me/)

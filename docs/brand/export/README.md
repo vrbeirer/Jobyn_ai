@@ -39,3 +39,7 @@ Ink & Amber receipt mark. Source: `docs/brand/jobyn-concepts.png` (concept C).
 - Use PNG for the final assets; JPEG is included only for convenience.
 - The wordmark in the lockup is set in Space Grotesk 500 for now. The full kit should outline or customise it.
 - One-colour and greyscale versions use the original monochrome receipt shape (`docs/brand/c-symbol.svg`). No trademark clearance has been performed.
+
+---
+
+[Pranav Patil’s portfolio](https://pranav4.me/)

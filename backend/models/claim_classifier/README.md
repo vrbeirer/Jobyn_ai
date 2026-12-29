@@ -21,3 +21,7 @@ transparent TF-IDF heuristic baseline and reports `classifier_training:
 
 Artifacts are intentionally not committed (see `.gitignore`). Add them through
 your deployment provider's secret/file mechanism or a release asset.
+
+---
+
+[Pranav Patil’s portfolio](https://pranav4.me/)

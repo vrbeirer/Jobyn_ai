@@ -207,7 +207,7 @@ export default function WorkspacePage({
                 pranavp4.work@gmail.com
               </a>
               <a
-                href="https://pranavp-portfolio.vercel.app/"
+                href="https://pranav4.me/"
                 target="_blank"
                 rel="noreferrer noopener"
                 className="inline-flex items-center gap-1.5 text-[14px] text-muted transition-colors hover:text-ink"
